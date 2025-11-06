@@ -84,7 +84,7 @@ class APIMorphism(APICall):
             total=max_retries,
             backoff_factor=1,
             status_forcelist=[429, 500, 502, 503, 504],
-            allowed_methods=["GET", "POST"],
+            allowed_methods=["GET", "POST", "PUT", "DELETE"],
         )
         adapter = HTTPAdapter(max_retries=retry_strategy)
         self.session.mount("http://", adapter)
@@ -171,6 +171,18 @@ class APIMorphism(APICall):
                     headers=headers,
                     json=json_data,
                     timeout=self.timeout,
+                )
+            elif method == "PUT":
+                response = self.session.put(
+                    url,
+                    params=params,
+                    headers=headers,
+                    json=json_data,
+                    timeout=self.timeout,
+                )
+            elif method == "DELETE":
+                response = self.session.delete(
+                    url, params=params, headers=headers, timeout=self.timeout
                 )
             else:
                 raise APIError(f"Unsupported HTTP method: {method}")

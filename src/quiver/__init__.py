@@ -74,6 +74,30 @@ from .morphisms import (
     Transform,
 )
 
+# Traced category exports (Layer 5: Feedback and Streaming)
+from .traced import (
+    IteratedMorphism,
+    StatefulStreamMorphism,
+    StreamMorphism,
+    TracedMorphism,
+    lift_to_stream,
+    trace,
+    trace_stream,
+    trace_until,
+)
+
+# User-friendly aliases (recommended for new users)
+from .friendly import (
+    Loop,  # = TracedMorphism
+    Pipeline,  # = StreamMorphism
+    StatefulPipeline,  # = StatefulStreamMorphism
+    repeat,  # = trace
+    repeat_until,  # = trace_until
+    stream,  # = trace_stream
+)
+
+# Note: parallel is already exported from .monoidal above
+
 __all__ = [
     # Version
     "__version__",
@@ -119,6 +143,22 @@ __all__ = [
     "OntologyAlignment",
     "APIMorphism",
     "APIError",
+    # Traced categories (Layer 5)
+    "TracedMorphism",
+    "IteratedMorphism",
+    "StreamMorphism",
+    "StatefulStreamMorphism",
+    "trace",
+    "trace_until",
+    "trace_stream",
+    "lift_to_stream",
+    # User-friendly aliases
+    "Loop",
+    "Pipeline",
+    "StatefulPipeline",
+    "repeat",
+    "repeat_until",
+    "stream",
 ]
 
 # Auto-discover plugins (opt-out via environment variable)

@@ -31,13 +31,13 @@ def get_total_cost(diagram: Union[monoidal.Diagram, "Morphism"]) -> float:
     from .morphism import Morphism
 
     if isinstance(diagram, Morphism):
-        return diagram.default_cost
+        return diagram.cost
 
     # Sum costs of all boxes in composition
     total = 0.0
     for box in diagram.boxes:
         if isinstance(box, Morphism):
-            total += box.default_cost
+            total += box.cost
 
     return total
 
@@ -64,14 +64,14 @@ def get_max_latency(diagram: Union[monoidal.Diagram, "Morphism"]) -> float:
     from .morphism import Morphism
 
     if isinstance(diagram, Morphism):
-        return diagram.default_latency
+        return diagram.latency
 
     # For now, conservatively sum all (sequential worst case)
     # TODO: Analyze diagram structure for parallelism
     total = 0.0
     for box in diagram.boxes:
         if isinstance(box, Morphism):
-            total += box.default_latency
+            total += box.latency
 
     return total
 

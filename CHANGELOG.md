@@ -8,6 +8,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **User-Friendly API** (MAJOR UX IMPROVEMENT)
+  - New `quiver.friendly` module with beginner-friendly terminology
+  - `Loop` - alias for `TracedMorphism` (feedback loops)
+  - `repeat_until()` - alias for `trace_until()` (iteration with condition)
+  - `repeat()` - alias for `trace()` (basic looping)
+  - `stream()` - alias for `trace_stream()` (streaming)
+  - `Pipeline` - alias for `StreamMorphism` (stream processing)
+  - `StatefulPipeline` - alias for `StatefulStreamMorphism` (stateful streams)
+  - All aliases include beginner-friendly documentation with visual diagrams
+  - No category theory knowledge required to use Quiver
+  - Examples updated with friendly terminology
+  - New example: `06_simple_friendly_api.py` (no math required!)
+  - README updated with accessible language
+  - Exports both friendly and technical names (use either)
+- **Essential Connectors** (MAJOR FEATURE)
+  - PostgreSQL connector (`quiver.connectors.postgres`)
+    - `PostgresDB` - Database connection factory
+    - `PostgresQuery` - Query morphism with parameter binding
+    - Support for single-row and multi-row queries
+    - Connection pooling and error handling
+  - REST API connector (`quiver.connectors.rest`)
+    - `RestAPI` - API connection factory
+    - `RestGet`, `RestPost`, `RestPut`, `RestDelete` - HTTP method morphisms
+    - JSON request/response handling
+    - Authentication support (Bearer tokens, custom headers)
+    - Automatic retry logic with exponential backoff
+  - OpenAI connector (`quiver.connectors.openai`)
+    - `OpenAI` - OpenAI API factory
+    - `OpenAIChat` - Chat completions (GPT-4, GPT-3.5)
+    - `OpenAICompletion` - Text completions
+    - `OpenAIEmbedding` - Vector embeddings
+    - Temperature and token control
+    - System prompts and message formatting
+  - All connectors inherit from appropriate base morphism types
+  - Full test coverage: 30 passing tests
+  - Comprehensive end-to-end example: `05_connectors_end_to_end.py`
+  - Dependencies: `psycopg2-binary` (optional), `openai` (optional)
+- **Layer 6: Bicategorical Structure** (MAJOR FEATURE)
+  - `TwoMorphism` - Transformations between morphisms (rewrites)
+  - `RewriteRule` base class - Pattern-based transformation framework
+  - Concrete rewrite rules: `FilterFusion`, `TransformFusion`, `IdentityElimination`, `ConstantFolding`
+  - `CostModel` abstraction - Compare execution plans by cost
+  - Cost model implementations: `DefaultCostModel`, `MonetaryCostModel`, `LatencyCostModel`, `CompositeCostModel`
+  - `Optimizer` - Automatic query optimization with multiple strategies (greedy, iterative, exhaustive)
+  - Rewrite rule registry with priority-based ordering
+  - Vertical composition of 2-morphisms
+  - Cost improvement tracking and statistics
+  - Enables equational reasoning about program transformations
+  - Mathematical foundation: bicategorical structure with 0-cells (types), 1-cells (morphisms), 2-cells (rewrites)
+  - Test coverage: 13 passing tests for core bicategorical functionality
+  - Comprehensive example: `04_query_optimization.py`
+- **Layer 5: Traced Monoidal Category** (MAJOR FEATURE)
+  - `TracedMorphism` - Automatic state threading via trace operator
+  - `IteratedMorphism` - Iteration with termination conditions
+  - `StreamMorphism` - Stateless stream processing with lazy evaluation
+  - `StatefulStreamMorphism` - Stateful stream processing with state threading
+  - `trace()` operator - The fundamental trace Tr^U_X,Y: (X ⊗ U → Y ⊗ U) → (X → Y)
+  - `trace_until()` - Traced iteration with stop condition (for pagination, convergence)
+  - `trace_stream()` - Traced streaming for real-time processing
+  - `lift_to_stream()` - Lift regular morphisms to streams
+  - Stream utilities: `take()`, `drop()`, `filter_stream()`
+  - Enables compositional feedback loops, state management, and streaming
+  - Mathematical foundation: traced monoidal categories (same as partial trace in quantum mechanics)
+  - Full test coverage: 18 tests covering traced laws and functionality
+  - Comprehensive example: `03_traced_categories.py`
 - Cache system (ported from categorical_db)
   - `CacheBackend` abstract base class
   - `NullCache` - No-op cache for testing

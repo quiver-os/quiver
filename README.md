@@ -18,50 +18,95 @@ pip install quiver
 ## Quick Start
 
 ```python
-from quiver import Morphism, Ty, execute
+from quiver import DataType, Transform, execute
 
 # Define types
-Number = Ty("Number")
-String = Ty("String")
+Number = DataType("Number", int)
+Text = DataType("Text", str)
 
-# Create morphisms
-class Double(Morphism):
-    is_pure = True
-    def execute_impl(self, data):
-        return data * 2
+# Create transforms (helper for simple functions)
+def make_transform(name, dom, cod, fn):
+    class T(Transform):
+        def execute_impl(self, data): return fn(data)
+    return T(name, dom, cod)
 
-class ToString(Morphism):
-    is_pure = True
-    def execute_impl(self, data):
-        return str(data)
+double = make_transform("double", Number, Number, lambda x: x * 2)
+to_text = make_transform("to_text", Number, Text, lambda x: f"Result: {x}")
 
-# Compose with >>
-double = Double("double", Number, Number)
-to_string = ToString("toString", Number, String)
-pipeline = double >> to_string
+# Compose with >> (like Unix pipes!)
+pipeline = double >> to_text
 
 # Execute
-result = execute(pipeline, 5)  # "10"
+result = execute(pipeline, 5)  # "Result: 10"
 ```
+
+**That's it!** No category theory required. Just compose operations with `>>` like Unix pipes.
 
 ## Features
 
-- ✅ **Type-safe composition** via category theory
-- ✅ **Sequential composition** with `>>`
-- ✅ **Parallel composition** with `@`
-- ✅ **Effect tracking** (pure vs effectful)
-- ✅ **Resource tracking** (cost, latency)
-- ✅ **Plugin system** for infinite extensibility
+- ✅ **Simple composition** - Connect operations with `>>` (like Unix pipes)
+- ✅ **Parallel execution** - Run operations concurrently with `parallel()`
+- ✅ **Type safety** - Catch errors before execution
+- ✅ **Built-in connectors** - PostgreSQL, REST APIs, OpenAI
+- ✅ **Loops & iteration** - `repeat_until()` for pagination, polling, etc.
+- ✅ **Stream processing** - Handle data one item at a time, memory-efficiently
+- ✅ **Automatic optimization** - Make pipelines faster automatically
+- ✅ **Pure Python** - No external dependencies except DisCoPy
+
+**For Advanced Users:**
+All features are built on solid category theory foundations (traced monoidal categories, bicategorical optimization). See `docs/theory/` for the mathematics.
+
+## Built-in Connectors
+
+Quiver includes essential connectors for common data sources:
+
+```bash
+# Install with connector dependencies
+pip install quiver[db]   # PostgreSQL support
+pip install quiver[llm]  # OpenAI support
+pip install quiver[all]  # All optional dependencies
+```
+
+Use connectors to build real pipelines:
+
+```python
+from quiver import DataType, execute
+from quiver.connectors import PostgresDB, RestAPI, OpenAIChat
+
+# Create connectors
+db = PostgresDB("postgresql://localhost/mydb")
+api = RestAPI("https://api.example.com", api_key="...")
+ai = OpenAIChat(api_key="...", model="gpt-4")
+
+# Define types
+UserId = DataType("UserId", int)
+User = DataType("User", dict)
+
+# Create morphisms
+fetch_user = db.query_one("SELECT * FROM users WHERE id = %(id)s",
+                           dom=UserId, cod=User)
+enrich_user = api.get("/enrich/{id}", dom=User, cod=User)
+summarize = ai.chat("Summarize: {data}", dom=User, cod=DataType("Summary", str))
+
+# Compose and execute
+pipeline = fetch_user >> enrich_user >> summarize
+result = execute(pipeline, 123)
+```
+
+**Available Connectors:**
+- **PostgreSQL** (`quiver.connectors.postgres`) - SQL queries with parameter binding
+- **REST API** (`quiver.connectors.rest`) - GET/POST/PUT/DELETE with auth and retry
+- **OpenAI** (`quiver.connectors.openai`) - Chat, completions, and embeddings
 
 ## Plugin Ecosystem
 
-Quiver uses a plugin architecture to keep the core minimal:
+Quiver uses a plugin architecture for extensibility:
 
 ```bash
-# Install plugins as needed
-pip install quiver-postgres  # PostgreSQL integration
-pip install quiver-rest      # REST API client
+# Future plugins (community-developed)
+pip install quiver-mongodb   # MongoDB integration
 pip install quiver-polars    # Polars dataframes
+pip install quiver-anthropic # Claude integration
 ```
 
 Plugins are auto-discovered and available immediately:
@@ -69,7 +114,7 @@ Plugins are auto-discovered and available immediately:
 ```python
 from quiver import list_plugins
 
-print(list_plugins())  # ['postgres', 'rest', 'polars']
+print(list_plugins())  # ['mongodb', 'polars', 'anthropic']
 ```
 
 ## Development with Claude Code
@@ -127,8 +172,8 @@ Quiver implements a 6-layer categorical architecture:
 | **Layer 2** | Monoidal Structure (parallel `@`) | ✅ Complete |
 | **Layer 3** | Effects (pure vs effectful) | ✅ Complete |
 | **Layer 4** | Resources (cost, latency) | ✅ Complete |
-| **Layer 5** | Traced (feedback, streaming) | 🚧 Planned |
-| **Layer 6** | Bicategorical (optimization) | 🚧 Planned |
+| **Layer 5** | Traced (feedback, streaming) | ✅ Complete |
+| **Layer 6** | Bicategorical (optimization) | ✅ Complete |
 
 ## Testing
 

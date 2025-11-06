@@ -39,6 +39,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Database connectors
+db = [
+    "psycopg2-binary>=2.9.0",  # PostgreSQL
+]
+
 # Caching backends
 cache = [
     "redis>=5.0.0",
@@ -77,7 +82,7 @@ dev = [
 
 # All optional dependencies
 all = [
-    "quiver[cache,ontology,llm,visual,dev]",
+    "quiver[db,cache,ontology,llm,visual,dev]",
 ]
 
 [build-system]
