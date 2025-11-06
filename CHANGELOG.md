@@ -8,10 +8,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Cache system (ported from categorical_db)
+  - `CacheBackend` abstract base class
+  - `NullCache` - No-op cache for testing
+  - `InMemoryCache` - Fast in-process cache with TTL support
+  - `SQLiteCache` - Persistent cache with statistics tracking
+  - Automatic integration with `ExecutionFunctor`
+  - Cache statistics and cleanup operations
+- Morphism type library (ported from categorical_db)
+  - Pure morphisms: `Transform`, `Filter`, `Join`
+  - Effectful morphisms: `APICall`, `DatabaseQuery`, `MLModel`, `LLMPrompt`
+  - Semantic morphisms: `SemanticMorphism`, `OntologyAlignment`
+  - `APIMorphism` base class with retry logic and error handling
+- Utility functions (ported from categorical_db)
+  - `get_total_cost()` - Calculate total cost of composed morphisms
+  - `get_max_latency()` - Calculate critical path latency
+  - `is_pure_query()` - Check if entire composition is pure
 - Plugin system with auto-discovery and version checking
 - Category Theorist and Plugin Architect Claude Code agents
 - `/test` and `/plugin-new` slash commands
 - GitHub Actions CI/CD workflows
+- New example: `02_morphism_types_and_caching.py`
 
 ## [0.1.0] - 2025-01-XX
 
@@ -40,9 +57,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Dependency validation
   - Auto-discovery on import (opt-out via environment variable)
 - Comprehensive test suite
-  - 37 passing tests
-  - 68% code coverage
-  - Tests for core, monoidal, and plugin systems
+  - 82 passing tests
+  - 75% code coverage
+  - Tests for core, monoidal, plugin, cache, and morphism type systems
 - Documentation
   - README with quick start guide
   - Plugin development guide

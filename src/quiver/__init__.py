@@ -37,7 +37,10 @@ from .core import (
     Morphism,
     Ty,
     execute,
+    get_max_latency,
+    get_total_cost,
     identity,
+    is_pure_query,
 )
 
 # Monoidal exports (Layer 2: Parallel Composition)
@@ -53,6 +56,24 @@ from .plugins import (
     register_plugin,
 )
 
+# Cache system exports
+from .cache import CacheBackend, InMemoryCache, NullCache, SQLiteCache
+
+# Morphism type library exports
+from .morphisms import (
+    APICall,
+    APIError,
+    APIMorphism,
+    DatabaseQuery,
+    Filter,
+    Join,
+    LLMPrompt,
+    MLModel,
+    OntologyAlignment,
+    SemanticMorphism,
+    Transform,
+)
+
 __all__ = [
     # Version
     "__version__",
@@ -66,6 +87,10 @@ __all__ = [
     # Execution
     "ExecutionFunctor",
     "execute",
+    # Utilities
+    "get_total_cost",
+    "get_max_latency",
+    "is_pure_query",
     # Monoidal (parallel composition)
     "parallel",
     "ParallelExecutor",
@@ -77,6 +102,23 @@ __all__ = [
     "list_plugins",
     "get_morphism_type",
     "get_plugin_info",
+    # Cache system
+    "CacheBackend",
+    "NullCache",
+    "InMemoryCache",
+    "SQLiteCache",
+    # Morphism types
+    "Transform",
+    "Filter",
+    "Join",
+    "APICall",
+    "DatabaseQuery",
+    "MLModel",
+    "LLMPrompt",
+    "SemanticMorphism",
+    "OntologyAlignment",
+    "APIMorphism",
+    "APIError",
 ]
 
 # Auto-discover plugins (opt-out via environment variable)
