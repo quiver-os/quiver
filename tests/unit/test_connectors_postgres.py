@@ -44,7 +44,8 @@ def types():
     UserId = DataType("UserId", int)
     User = DataType("User", dict)
     Users = DataType("Users", list)
-    return {"UserId": UserId, "User": User, "Users": Users}
+    Params = DataType("Params", dict)
+    return {"UserId": UserId, "User": User, "Users": Users, "Params": Params}
 
 
 # =================================================================
@@ -57,7 +58,7 @@ def test_postgres_query_basic(mock_psycopg2, types):
     from quiver.connectors import PostgresQuery
 
     mock_pg, mock_conn, mock_cursor = mock_psycopg2
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Setup mock cursor to return a user
@@ -68,7 +69,7 @@ def test_postgres_query_basic(mock_psycopg2, types):
         name="fetch_user",
         connection_string="postgresql://localhost/test",
         query="SELECT * FROM users WHERE id = %(user_id)s",
-        dom=UserId,
+        dom=Params,
         cod=User,
         fetch_one=True,
     )
@@ -91,7 +92,7 @@ def test_postgres_query_fetch_all(mock_psycopg2, types):
     from quiver.connectors import PostgresQuery
 
     mock_pg, mock_conn, mock_cursor = mock_psycopg2
-    UserId = types["UserId"]
+    Params = types["Params"]
     Users = types["Users"]
 
     # Setup mock cursor to return multiple users
@@ -106,7 +107,7 @@ def test_postgres_query_fetch_all(mock_psycopg2, types):
         name="fetch_users",
         connection_string="postgresql://localhost/test",
         query="SELECT * FROM users",
-        dom=UserId,
+        dom=Params,
         cod=Users,
         fetch_one=False,
     )
@@ -130,7 +131,7 @@ def test_postgres_query_error_handling(mock_psycopg2, types):
     from quiver.connectors import PostgresQuery, PostgresError
 
     mock_pg, mock_conn, mock_cursor = mock_psycopg2
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Create actual exception class
@@ -146,7 +147,7 @@ def test_postgres_query_error_handling(mock_psycopg2, types):
         name="fetch_user",
         connection_string="postgresql://localhost/test",
         query="SELECT * FROM users WHERE id = %(user_id)s",
-        dom=UserId,
+        dom=Params,
         cod=User,
         fetch_one=True,
     )
@@ -232,7 +233,7 @@ def test_postgres_composition(mock_psycopg2, types):
     from quiver.morphisms import Transform
 
     mock_pg, mock_conn, mock_cursor = mock_psycopg2
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Setup mock cursor
@@ -243,7 +244,7 @@ def test_postgres_composition(mock_psycopg2, types):
         name="fetch_user",
         connection_string="postgresql://localhost/test",
         query="SELECT * FROM users WHERE id = %(user_id)s",
-        dom=UserId,
+        dom=Params,
         cod=User,
         fetch_one=True,
     )

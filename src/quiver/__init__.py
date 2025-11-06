@@ -44,6 +44,25 @@ from .core import (
     is_pure_query,
 )
 
+# Effects module (Layer 1.5: Effect Tracking)
+from .effects import (
+    API_CALL,
+    DB_READ,
+    DB_WRITE,
+    DETERMINISTIC_IO,
+    FILE_READ,
+    FILE_WRITE,
+    IO,
+    LLM_CALL,
+    PURE,
+    Effect,
+    forever,
+    sequence,
+    traverse,
+    unless,
+    when,
+)
+
 # Monoidal exports (Layer 2: Parallel Composition)
 from .monoidal import ParallelExecutor, execute_parallel, parallel
 
@@ -65,6 +84,8 @@ from .morphisms import (
     APICall,
     APIError,
     APIMorphism,
+    Batch,
+    Branch,
     DatabaseQuery,
     Filter,
     Join,
@@ -72,7 +93,11 @@ from .morphisms import (
     MLModel,
     OntologyAlignment,
     SemanticMorphism,
+    Switch,
     Transform,
+    batch,
+    branch,
+    switch,
 )
 
 # Traced category exports (Layer 5: Feedback and Streaming)
@@ -92,9 +117,12 @@ from .friendly import (
     Loop,  # = TracedMorphism
     Pipeline,  # = StreamMorphism
     StatefulPipeline,  # = StatefulStreamMorphism
+    filter_by,  # Factory function for Filter
+    map_over,  # Factory function for Batch
     repeat,  # = trace
     repeat_until,  # = trace_until
     stream,  # = trace_stream
+    transform,  # Factory function for Transform
 )
 
 # Note: parallel is already exported from .monoidal above
@@ -117,6 +145,22 @@ __all__ = [
     "get_total_cost",
     "get_max_latency",
     "is_pure_query",
+    # Effects module
+    "Effect",
+    "IO",
+    "PURE",
+    "DETERMINISTIC_IO",
+    "API_CALL",
+    "LLM_CALL",
+    "FILE_READ",
+    "FILE_WRITE",
+    "DB_READ",
+    "DB_WRITE",
+    "sequence",
+    "traverse",
+    "forever",
+    "when",
+    "unless",
     # Monoidal (parallel composition)
     "parallel",
     "ParallelExecutor",
@@ -137,6 +181,12 @@ __all__ = [
     "Transform",
     "Filter",
     "Join",
+    "Branch",
+    "Switch",
+    "branch",
+    "switch",
+    "Batch",
+    "batch",
     "APICall",
     "DatabaseQuery",
     "MLModel",
@@ -161,6 +211,10 @@ __all__ = [
     "repeat",
     "repeat_until",
     "stream",
+    # Factory functions
+    "transform",
+    "filter_by",
+    "map_over",
 ]
 
 # Auto-discover plugins (opt-out via environment variable)

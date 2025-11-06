@@ -25,7 +25,8 @@ def types():
     UserId = DataType("UserId", int)
     User = DataType("User", dict)
     Users = DataType("Users", list)
-    return {"UserId": UserId, "User": User, "Users": Users}
+    Params = DataType("Params", dict)
+    return {"UserId": UserId, "User": User, "Users": Users, "Params": Params}
 
 
 @pytest.fixture
@@ -60,7 +61,7 @@ def test_rest_get_basic(mock_requests, types):
     from quiver.connectors import RestGet
 
     mock_req, mock_session, mock_response = mock_requests
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Create GET morphism
@@ -68,7 +69,7 @@ def test_rest_get_basic(mock_requests, types):
         name="get_user",
         base_url="https://api.example.com",
         endpoint="/users/{user_id}",
-        dom=UserId,
+        dom=Params,
         cod=User,
     )
 
@@ -90,7 +91,7 @@ def test_rest_get_with_auth(mock_requests, types):
     from quiver.connectors import RestGet
 
     mock_req, mock_session, mock_response = mock_requests
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Create GET morphism with API key
@@ -98,7 +99,7 @@ def test_rest_get_with_auth(mock_requests, types):
         name="get_user",
         base_url="https://api.example.com",
         endpoint="/users/{user_id}",
-        dom=UserId,
+        dom=Params,
         cod=User,
         api_key="test-key-123",
     )
@@ -327,7 +328,7 @@ def test_rest_composition(mock_requests, types):
     from quiver.morphisms import Transform
 
     mock_req, mock_session, mock_response = mock_requests
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Setup mock
@@ -338,7 +339,7 @@ def test_rest_composition(mock_requests, types):
         name="fetch_user",
         base_url="https://api.example.com",
         endpoint="/users/{user_id}",
-        dom=UserId,
+        dom=Params,
         cod=User,
     )
 
@@ -369,7 +370,7 @@ def test_rest_error_handling(mock_requests, types):
     from quiver.morphisms import APIError
 
     mock_req, mock_session, mock_response = mock_requests
-    UserId = types["UserId"]
+    Params = types["Params"]
     User = types["User"]
 
     # Create actual exception class
@@ -385,7 +386,7 @@ def test_rest_error_handling(mock_requests, types):
         name="get_user",
         base_url="https://api.example.com",
         endpoint="/users/{user_id}",
-        dom=UserId,
+        dom=Params,
         cod=User,
     )
 

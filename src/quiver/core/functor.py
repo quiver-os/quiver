@@ -49,6 +49,7 @@ class ExecutionFunctor(monoidal.Functor):
         self,
         type_mapping: dict[str, type] | None = None,
         cache: Any | None = None,
+        debug: bool = False,
     ):
         """
         Create an execution functor.
@@ -58,9 +59,12 @@ class ExecutionFunctor(monoidal.Functor):
                          (e.g., {"Query": dict, "Bills": list})
                          If None, all types map to Any
             cache: Optional cache backend for memoization
+            debug: If True, print execution trace
         """
         self.type_mapping = type_mapping or {}
         self.cache = cache
+        self.debug = debug
+        self._step_count = 0  # Track execution steps
 
         # Build DisCoPy functor mappings
         ob_map: dict[monoidal.Ty, python.Ty] = {}
@@ -99,25 +103,58 @@ class ExecutionFunctor(monoidal.Functor):
         if not isinstance(box, Morphism):
             raise TypeError(f"Expected Morphism, got {type(box)}")
 
+        # Debug output: show what we're executing
+        if self.debug:
+            self._step_count += 1
+            print(f"[DEBUG] Step {self._step_count}: {box.name} ({box.dom.name} → {box.cod.name})")
+            print(f"[DEBUG]   Input: {self._format_debug_value(data)}")
+
         # Check cache if available
+        cache_hit = False
         if self.cache is not None:
             cache_key = box.cache_key(data)
             cached = self.cache.get(cache_key)
             if cached is not None:
                 box._cache_hits += 1
-                return cached
+                cache_hit = True
+                result = cached
 
-        # Execute the morphism
-        result = box.execute(data)
+        # Execute the morphism if not cached
+        if not cache_hit:
+            try:
+                result = box.execute(data)
+            except Exception as e:
+                # Debug output: show error
+                if self.debug:
+                    print(f"[DEBUG]   ❌ Error: {type(e).__name__}: {e}")
+                raise
+
+        # Debug output: show result
+        if self.debug:
+            if cache_hit:
+                print(f"[DEBUG]   💾 Cache hit")
+            print(f"[DEBUG]   Output: {self._format_debug_value(result)}")
 
         # Store in cache if available
-        if self.cache is not None:
+        if self.cache is not None and not cache_hit:
             cache_key = box.cache_key(data)
             # Default TTL: 1 hour for effectful, infinite for pure
-            ttl = None if box.is_pure else 3600
+            from ..effects import Effect
+            ttl = None if box.effects == Effect.PURE else 3600
             self.cache.set(cache_key, result, ttl=ttl)
 
         return result
+
+    def _format_debug_value(self, value: Any, max_len: int = 100) -> str:
+        """Format a value for debug output."""
+        # Convert to string
+        value_str = repr(value)
+
+        # Truncate if too long
+        if len(value_str) > max_len:
+            value_str = value_str[:max_len] + "..."
+
+        return value_str
 
     def _execute_diagram(self, diagram: monoidal.Diagram, data: Any) -> Any:
         """
@@ -273,7 +310,9 @@ class ExecutionFunctor(monoidal.Functor):
         return stats
 
 
-def execute(morphism: Morphism, input_data: Any, cache: Any | None = None) -> Any:
+def execute(
+    morphism: Morphism, input_data: Any, cache: Any | None = None, debug: bool = False
+) -> Any:
     """
     Execute a morphism with input data.
 
@@ -283,6 +322,7 @@ def execute(morphism: Morphism, input_data: Any, cache: Any | None = None) -> An
         morphism: The morphism to execute
         input_data: Input data
         cache: Optional cache backend
+        debug: If True, print execution trace showing each step
 
     Returns:
         Execution result
@@ -290,6 +330,15 @@ def execute(morphism: Morphism, input_data: Any, cache: Any | None = None) -> An
     Examples:
         >>> from quiver import execute
         >>> result = execute(fetch >> transform, {"query": "..."})
+        >>>
+        >>> # Debug mode - shows execution trace
+        >>> result = execute(pipeline, data, debug=True)
+        [DEBUG] Executing: fetch_data (Query → Data)
+        [DEBUG]   Input: {"query": "..."}
+        [DEBUG]   Output: {"results": [...]}
+        [DEBUG] Executing: transform (Data → Result)
+        [DEBUG]   Input: {"results": [...]}
+        [DEBUG]   Output: [...]
     """
-    functor = ExecutionFunctor(cache=cache)
+    functor = ExecutionFunctor(cache=cache, debug=debug)
     return functor.execute(morphism, input_data)

@@ -25,7 +25,8 @@ def types():
     Text = DataType("Text", str)
     Summary = DataType("Summary", str)
     Embedding = DataType("Embedding", list)
-    return {"Text": Text, "Summary": Summary, "Embedding": Embedding}
+    Params = DataType("Params", dict)
+    return {"Text": Text, "Summary": Summary, "Embedding": Embedding, "Params": Params}
 
 
 @pytest.fixture
@@ -130,7 +131,7 @@ def test_openai_chat_dict_input(mock_openai, types):
     from quiver.connectors import OpenAIChat
 
     mock_ai, mock_client = mock_openai
-    Text = types["Text"]
+    Params = types["Params"]
     Summary = types["Summary"]
 
     # Create chat morphism
@@ -138,7 +139,7 @@ def test_openai_chat_dict_input(mock_openai, types):
         name="summarize",
         api_key="test-key",
         prompt_template="Summarize {document_type}: {text}",
-        dom=Text,
+        dom=Params,
         cod=Summary,
     )
 
@@ -190,6 +191,7 @@ def test_openai_completion_basic(mock_openai, types):
     from quiver.connectors import OpenAICompletion
 
     mock_ai, mock_client = mock_openai
+    Params = types["Params"]
     Text = types["Text"]
 
     # Create completion morphism
@@ -197,7 +199,7 @@ def test_openai_completion_basic(mock_openai, types):
         name="generate",
         api_key="test-key",
         prompt_template="Write a story about {topic}",
-        dom=Text,
+        dom=Params,
         cod=Text,
     )
 
@@ -247,14 +249,14 @@ def test_openai_embedding_dict_input(mock_openai, types):
     from quiver.connectors import OpenAIEmbedding
 
     mock_ai, mock_client = mock_openai
-    Text = types["Text"]
+    Params = types["Params"]
     Embedding = types["Embedding"]
 
     # Create embedding morphism
     embed = OpenAIEmbedding(
         name="embed",
         api_key="test-key",
-        dom=Text,
+        dom=Params,
         cod=Embedding,
     )
 

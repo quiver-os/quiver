@@ -8,6 +8,10 @@ Pure Morphisms (Layer 3: No side effects):
 - Filter: Pure filter operation
 - Join: Pure join between datasets
 
+Conditional Morphisms (Layer 3: Control flow):
+- Branch: If/then/else branching based on predicate
+- Switch: Multi-way branching (switch/case)
+
 Effectful Morphisms (Layer 3: Have side effects):
 - APICall: External API call
 - DatabaseQuery: Database query operation
@@ -24,8 +28,10 @@ API Integration:
 """
 
 from .api import APIError, APIMorphism
+from .conditionals import Branch, Switch, branch, switch
 from .types import (
     APICall,
+    Batch,
     DatabaseQuery,
     Filter,
     Join,
@@ -34,12 +40,19 @@ from .types import (
     OntologyAlignment,
     SemanticMorphism,
     Transform,
+    batch,
 )
 
 __all__ = [
     "Transform",
     "Filter",
     "Join",
+    "Branch",
+    "Switch",
+    "branch",
+    "switch",
+    "Batch",
+    "batch",
     "APICall",
     "DatabaseQuery",
     "MLModel",

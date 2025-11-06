@@ -101,12 +101,14 @@ def is_pure_query(diagram: Union[monoidal.Diagram, "Morphism"]) -> bool:
     """
     from .morphism import Morphism
 
+    from ..effects import Effect
+
     if isinstance(diagram, Morphism):
-        return diagram.is_pure
+        return diagram.effects == Effect.PURE
 
     # Query is pure if ALL boxes are pure
     for box in diagram.boxes:
-        if isinstance(box, Morphism) and not box.is_pure:
+        if isinstance(box, Morphism) and box.effects != Effect.PURE:
             return False
 
     return True

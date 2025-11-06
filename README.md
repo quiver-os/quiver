@@ -15,7 +15,44 @@ One mathematical abstraction—morphisms—composes everything: database queries
 pip install quiver
 ```
 
-## Quick Start
+## 1-Minute Quickstart
+
+```python
+from quiver import DataType, Morphism, execute
+
+# Define types
+Number = DataType("Number", int)
+
+# Create a morphism (transformation)
+class Double(Morphism):
+    def __init__(self):
+        super().__init__("double", Number, Number)
+
+    def execute_impl(self, x):
+        return x * 2
+
+# Execute
+double = Double()
+result = execute(double, 5)
+print(result)  # Output: 10
+
+# Compose morphisms with >>
+class AddTen(Morphism):
+    def __init__(self):
+        super().__init__("add_ten", Number, Number)
+
+    def execute_impl(self, x):
+        return x + 10
+
+# Type-safe composition
+pipeline = Double() >> AddTen()  # Number → Number → Number
+result = execute(pipeline, 5)
+print(result)  # Output: 20
+```
+
+**That's it!** You just composed your first morphisms. No dependencies, no setup. [See more examples →](examples/)
+
+## Full Example: Real-World Pipeline
 
 ```python
 from quiver import DataType, Transform, execute
@@ -46,6 +83,15 @@ result = execute(pipeline, 123)  # Fetches, enriches, summarizes user 123
 ```
 
 **That's it!** Database queries, API calls, and LLM prompts compose with the same operator. Type safety is automatic. Visual debugging with string diagrams.
+
+## Examples
+
+New to Quiver? Start here:
+- [Hello Quiver](examples/01_hello_quiver.py) - Your first pipeline (5 minutes)
+- [Friendly API](examples/06_simple_friendly_api.py) - No category theory needed
+- [Real World](examples/05_connectors_end_to_end.py) - Database → API → LLM
+
+[Browse all examples →](examples/) | [FAQ →](FAQ.md)
 
 ## Why Quiver?
 
@@ -213,6 +259,7 @@ uv sync --extra dev
 
 ## Documentation
 
+- [FAQ](FAQ.md) - Frequently asked questions
 - [Getting Started](examples/) - Examples and tutorials
 - [Plugin Development](docs/plugin_development.md) - Create your own plugins
 - [Contributing](CONTRIBUTING.md) - Contribution guidelines

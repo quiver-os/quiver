@@ -4,6 +4,7 @@ import pytest
 
 from quiver.core import DataType
 from quiver.core.utils import get_max_latency, get_total_cost, is_pure_query
+from quiver.effects import Effect
 from quiver.morphisms import (
     APICall,
     DatabaseQuery,
@@ -24,7 +25,7 @@ class TestPureMorphisms:
         """Transform morphisms are pure."""
         Number = DataType("Number")
         transform = Transform("double", Number, Number)
-        assert transform.is_pure is True
+        assert transform.effects == Effect.PURE
 
     def test_transform_low_cost(self):
         """Transform has low cost."""
@@ -37,7 +38,7 @@ class TestPureMorphisms:
         """Filter morphisms are pure."""
         Data = DataType("Data")
         filter_op = Filter("filterPositive", Data, Data)
-        assert filter_op.is_pure is True
+        assert filter_op.effects == Effect.PURE
 
     def test_join_is_pure(self):
         """Join morphisms are pure."""
@@ -45,7 +46,7 @@ class TestPureMorphisms:
         B = DataType("B")
         C = DataType("C")
         join = Join("joinAB", A @ B, C)
-        assert join.is_pure is True
+        assert join.effects == Effect.PURE
 
 
 class TestEffectfulMorphisms:
@@ -56,7 +57,8 @@ class TestEffectfulMorphisms:
         Query = DataType("Query")
         Response = DataType("Response")
         api = APICall("fetchData", Query, Response, endpoint="/api/data")
-        assert api.is_pure is False
+        assert api.effects != Effect.PURE
+        assert Effect.NETWORK in api.effects
 
     def test_api_call_has_endpoint(self):
         """API call stores endpoint."""
@@ -78,7 +80,8 @@ class TestEffectfulMorphisms:
         Query = DataType("Query")
         Results = DataType("Results")
         db = DatabaseQuery("select", Query, Results, query="SELECT * FROM table")
-        assert db.is_pure is False
+        assert db.effects != Effect.PURE
+        assert Effect.DATABASE in db.effects
         assert db.query == "SELECT * FROM table"
 
     def test_ml_model_is_effectful(self):
@@ -86,7 +89,8 @@ class TestEffectfulMorphisms:
         Input = DataType("Input")
         Output = DataType("Output")
         model = MLModel("classify", Input, Output, model_path="/models/classifier")
-        assert model.is_pure is False
+        assert model.effects != Effect.PURE
+        assert Effect.IO in model.effects
         assert model.model_path == "/models/classifier"
 
     def test_llm_prompt_is_effectful(self):
@@ -94,7 +98,9 @@ class TestEffectfulMorphisms:
         Text = DataType("Text")
         Analysis = DataType("Analysis")
         llm = LLMPrompt("analyze", Text, Analysis, prompt_template="Analyze: {text}")
-        assert llm.is_pure is False
+        assert llm.effects != Effect.PURE
+        assert Effect.NETWORK in llm.effects
+        assert Effect.RANDOM in llm.effects
         assert llm.prompt_template == "Analyze: {text}"
 
     def test_llm_prompt_high_cost(self):
@@ -114,7 +120,7 @@ class TestSemanticMorphisms:
         A = DataType("A")
         B = DataType("B")
         semantic = SemanticMorphism("enrich", A, B, ontology_uri="http://example.org")
-        assert semantic.is_pure is True
+        assert semantic.effects == Effect.PURE
         assert semantic.ontology_uri == "http://example.org"
 
     def test_ontology_alignment_is_effectful(self):
@@ -122,7 +128,9 @@ class TestSemanticMorphisms:
         A = DataType("A")
         B = DataType("B")
         alignment = OntologyAlignment("align", A, B)
-        assert alignment.is_pure is False
+        assert alignment.effects != Effect.PURE
+        assert Effect.NETWORK in alignment.effects
+        assert Effect.RANDOM in alignment.effects
         assert alignment.default_cost == 5.0
         assert alignment.default_latency == 1500.0
 

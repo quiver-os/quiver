@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, Any, Generic, TypeVar
 
 from discopy import monoidal
 
+from ..effects import IO, Effect
+
 if TYPE_CHECKING:
     from .types import DataType
 
@@ -31,28 +33,44 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
     - Compose sequentially via >> operator
     - Compose in parallel via @ operator (monoidal structure)
     - Can be executed with data
-    - Track effects (pure vs effectful)
+    - Track effects (PURE, IO, NETWORK, DATABASE, RANDOM, TIME)
     - Track resources (cost, latency)
     - Generate cache keys
+    - Return IO monad for deferred execution
 
     Subclasses must implement:
     - execute_impl(data): The actual transformation logic
 
+    Effect System:
+        Morphisms declare their effects via the `effects` class attribute.
+        Pure morphisms (effects = Effect.PURE) are referentially transparent.
+        Effectful morphisms are tracked at the type level.
+
+    Execution:
+        - execute_io(data): Returns IO[T] (pure - doesn't execute)
+        - execute(data): Returns T (impure - executes immediately)
+
     Examples:
         >>> class Double(Morphism[int, int]):
+        ...     effects = Effect.PURE
         ...     def execute_impl(self, data):
         ...         return data * 2
         ...
-        >>> class ToString(Morphism[int, str]):
-        ...     def execute_impl(self, data):
-        ...         return str(data)
+        >>> class FetchAPI(Morphism[str, dict]):
+        ...     effects = Effect.NETWORK | Effect.TIME
+        ...     def execute_impl(self, url):
+        ...         return requests.get(url).json()
         ...
+        >>> # Pure composition (deferred)
         >>> pipeline = Double(...) >> ToString(...)
+        >>> io_action = pipeline.execute_io(5)  # IO[str]
+        >>>
+        >>> # Impure execution
         >>> result = pipeline.execute(5)  # "10"
     """
 
-    # Effect tracking (Layer 3)
-    is_pure: bool = True  # Override in subclasses
+    # Effect tracking (Layer 1.5)
+    effects: Effect = Effect.PURE  # Override in subclasses
 
     # Resource tracking (Layer 4)
     default_cost: float = 0.0  # Override in subclasses
@@ -99,25 +117,193 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
 
         Returns:
             Output data matching codomain type
+
+        Note:
+            This method may have side effects if effects != Effect.PURE.
+            For pure composition, use execute_io() instead.
         """
         pass
 
-    def execute(self, data: S) -> T:
+    def execute_io(self, data: S) -> IO[T]:
         """
-        Execute the morphism with statistics tracking.
+        Return an IO action that will execute this morphism.
+
+        This is the PURE interface - it builds a description of the computation
+        without actually executing it. The IO action can be composed with other
+        IO actions before being run.
 
         Args:
-            data: Input data
+            data: Input data matching domain type
+
+        Returns:
+            IO[T] that will execute the morphism when run()
+
+        Examples:
+            >>> morphism = FetchData(...)
+            >>> io_action = morphism.execute_io(query)  # Pure - no execution
+            >>> result = io_action.run()  # Impure - executes
+
+            >>> # Compose multiple morphisms
+            >>> pipeline = (
+            ...     fetch.execute_io(query)
+            ...     .flat_map(lambda data: transform.execute_io(data))
+            ... )
+            >>> result = pipeline.run()
+        """
+        def action() -> T:
+            self._execution_count += 1
+            return self.execute_impl(data)
+
+        return IO(action)
+
+    def execute(self, data: S) -> T:
+        """
+        Execute the morphism immediately and return the result.
+
+        This is the IMPURE interface - it executes side effects immediately.
+        Equivalent to: self.execute_io(data).run()
+
+        Args:
+            data: Input data matching the domain type
 
         Returns:
             Transformed data
+
+        Raises:
+            TypeError: If input doesn't match domain type expectations
+
+        Input Format:
+            The expected input format is determined by the domain type:
+
+            - If dom.py_type is dict → pass dict
+            - If dom.py_type is tuple → pass tuple
+            - Otherwise → pass raw value of dom.py_type
+
+        Examples:
+            >>> # Single parameter (raw value)
+            >>> UserId = DataType("UserId", int)
+            >>> morphism = FetchUser("fetch", UserId, User)
+            >>> result = morphism.execute(123)
+
+            >>> # Multiple parameters (dict)
+            >>> Params = DataType("Params", dict)
+            >>> search = SearchUsers("search", Params, Results)
+            >>> result = search.execute({"age": 25, "city": "NYC"})
         """
-        self._execution_count += 1
-        return self.execute_impl(data)
+        # Validate input matches domain type expectations
+        self._validate_input(data)
+        return self.execute_io(data).run()
+
+    def _validate_input(self, data: Any) -> None:
+        """
+        Validate that input data matches domain type expectations.
+
+        Args:
+            data: Input data to validate
+
+        Raises:
+            TypeError: If data doesn't match domain type
+        """
+        # Check if domain has py_type attribute (DataType vs raw DisCoPy Ty)
+        if not hasattr(self.dom, 'py_type'):
+            return  # Raw DisCoPy Ty - skip validation
+
+        expected_type = self.dom.py_type
+
+        # If no Python type specified, skip validation
+        if expected_type is None:
+            return
+
+        # Check type match
+        if not isinstance(data, expected_type):
+            raise TypeError(
+                f"Input type mismatch for morphism '{self.name}'\n\n"
+                f"Expected: {self.dom.name} (Python type: {expected_type.__name__})\n"
+                f"Got:      {type(data).__name__}\n\n"
+                f"Domain type '{self.dom.name}' expects {expected_type.__name__} input.\n\n"
+                f"Input format guide:\n"
+                f"  - If domain is dict type → pass dict with named parameters\n"
+                f"  - If domain is tuple type → pass tuple with positional parameters\n"
+                f"  - Otherwise → pass raw value matching the type\n\n"
+                f"Example:\n"
+                f"    result = {self.name}.execute({self._format_example_input(expected_type)})"
+            )
+
+    def _format_example_input(self, expected_type: type) -> str:
+        """Format an example input based on type."""
+        if expected_type is dict:
+            return '{"param1": value1, "param2": value2}'
+        elif expected_type is tuple:
+            return "(value1, value2)"
+        elif expected_type is str:
+            return '"example_string"'
+        elif expected_type is int:
+            return "42"
+        elif expected_type is list:
+            return "[item1, item2]"
+        else:
+            return f"{expected_type.__name__}(...)"
+
+    @property
+    def is_pure(self) -> bool:
+        """
+        Check if this morphism is pure (has no side effects).
+
+        Returns:
+            True if effects == Effect.PURE, False otherwise
+
+        .. deprecated:: 0.2.0
+            Use `effects` attribute directly instead of `is_pure`.
+            Check: `morphism.effects == Effect.PURE`
+        """
+        import warnings
+        warnings.warn(
+            "is_pure is deprecated. Use 'effects == Effect.PURE' instead.",
+            DeprecationWarning,
+            stacklevel=2
+        )
+        return self.effects == Effect.PURE
 
     def __call__(self, data: S) -> T:
         """Allow morphisms to be called like functions."""
         return self.execute(data)
+
+    def __rshift__(self, other):
+        """
+        Compose morphisms sequentially with type checking.
+
+        Override DisCoPy's >> operator to provide better error messages.
+
+        Args:
+            other: The morphism to compose with (on the right)
+
+        Returns:
+            Composed morphism (or DisCoPy Diagram)
+
+        Raises:
+            TypeError: If types don't match with helpful message
+        """
+        from .types import DataType
+
+        # Check if we're composing with another Morphism (not DisCoPy types)
+        if isinstance(other, Morphism):
+            # Validate type compatibility
+            if self.cod != other.dom:
+                raise TypeError(
+                    f"Cannot compose morphisms - type mismatch\n\n"
+                    f"  {self.name}: {self.dom.name} → {self.cod.name}\n"
+                    f"  {other.name}: {other.dom.name} → {other.cod.name}\n"
+                    f"            {'~' * len(other.dom.name)}^\n\n"
+                    f"Expected: {self.cod.name}\n"
+                    f"Got:      {other.dom.name}\n\n"
+                    f"The codomain (output type) of '{self.name}' must match\n"
+                    f"the domain (input type) of '{other.name}'.\n\n"
+                    f"Hint: You may need to insert a transform between them:\n"
+                    f"    pipeline = {self.name} >> transform_{self.cod.name.lower()}_to_{other.dom.name.lower()} >> {other.name}"
+                )
+
+        # Delegate to DisCoPy's implementation
+        return super().__rshift__(other)
 
     def cache_key(self, data: S) -> str:
         """
@@ -159,7 +345,8 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
             "cache_hits": self._cache_hits,
             "cost": self.cost,
             "latency": self.latency,
-            "is_pure": self.is_pure,
+            "effects": self.effects,
+            "is_pure": self.effects == Effect.PURE,  # Computed, not deprecated property
             "dom": str(self.dom),
             "cod": str(self.cod),
         }
@@ -167,7 +354,7 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
     def __repr__(self) -> str:
         """Readable representation."""
         params_str = f"({self.params})" if self.params else ""
-        pure_indicator = "⚡" if self.is_pure else "💫"
+        pure_indicator = "⚡" if self.effects == Effect.PURE else "💫"
         return f"{pure_indicator} {self.name}{params_str}: {self.dom} → {self.cod}"
 
     def __eq__(self, other: object) -> bool:
@@ -199,7 +386,7 @@ class IdentityMorphism(Morphism[S, S]):
         >>> id_user.execute({"name": "Alice"})  # {"name": "Alice"}
     """
 
-    is_pure = True
+    effects = Effect.PURE  # Identity is pure
     default_cost = 0.0  # Zero cost - identity is mathematically free
     default_latency = 0.0  # Zero latency
 

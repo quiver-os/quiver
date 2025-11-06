@@ -26,15 +26,28 @@ class DataType(monoidal.Ty):
         >>> UserSchema.validate({"name": "Alice", "age": 30})
     """
 
-    def __init__(self, name: str, schema: Optional[type[BaseModel]] = None):
+    def __init__(
+        self,
+        name: str,
+        py_type: Optional[type] = None,
+        schema: Optional[type[BaseModel]] = None
+    ):
         """
         Create a data type.
 
         Args:
             name: Type name (e.g., "User", "Bills", "Query")
+            py_type: Optional Python type for input validation (int, str, dict, list, tuple, etc.)
             schema: Optional Pydantic model for runtime validation
+
+        Examples:
+            >>> Number = DataType("Number", int)
+            >>> Text = DataType("Text", str)
+            >>> Params = DataType("Params", dict)
+            >>> UserData = DataType("UserData", schema=UserModel)
         """
         super().__init__(name)
+        self.py_type = py_type
         self.schema = schema
 
     def validate(self, data: Any) -> Any:
@@ -77,7 +90,11 @@ class DataType(monoidal.Ty):
 
 
 # Convenience function for creating types
-def Ty(name: str, schema: Optional[type[BaseModel]] = None) -> DataType:
+def Ty(
+    name: str,
+    py_type: Optional[type] = None,
+    schema: Optional[type[BaseModel]] = None
+) -> DataType:
     """
     Create a DataType.
 
@@ -85,6 +102,7 @@ def Ty(name: str, schema: Optional[type[BaseModel]] = None) -> DataType:
 
     Args:
         name: Type name
+        py_type: Optional Python type for validation
         schema: Optional Pydantic schema
 
     Returns:
@@ -92,15 +110,17 @@ def Ty(name: str, schema: Optional[type[BaseModel]] = None) -> DataType:
 
     Examples:
         >>> Query = Ty("Query")
-        >>> Bills = Ty("Bills", BillsSchema)
+        >>> Number = Ty("Number", int)
+        >>> Bills = Ty("Bills", schema=BillsSchema)
     """
-    return DataType(name, schema)
+    return DataType(name, py_type, schema)
 
 
 # Monoidal unit type (identity for tensor product)
 # In category theory, I ⊗ A ≅ A and A ⊗ I ≅ A
 I = DataType.__new__(DataType)
 monoidal.Ty.__init__(I)  # Initialize as empty Ty()
+I.py_type = None
 I.schema = None
 
 # Make I a proper singleton - any attempt to create unit returns the same instance

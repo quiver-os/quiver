@@ -87,6 +87,234 @@ except ImportError:
 # Import core types we'll use
 from .core import DataType, Morphism
 
+# Import morphism types for factory functions
+from .morphisms import Batch, Filter, Transform
+
+# =================================================================
+# Factory Functions for Common Morphisms
+# =================================================================
+
+
+def transform(
+    fn: Callable[[Any], Any],
+    *,
+    name: Optional[str] = None,
+    dom: Optional[DataType] = None,
+    cod: Optional[DataType] = None,
+) -> Transform:
+    """
+    Create a transformation morphism from a function.
+
+    This is the simplest way to create a morphism - just provide a function
+    and Quiver handles the rest. Perfect for data transformations, parsing,
+    formatting, and simple computations.
+
+    Args:
+        fn: Function that transforms input to output
+        name: Optional name (auto-generated if not provided)
+        dom: Optional input type (inferred if not provided)
+        cod: Optional output type (inferred if not provided)
+
+    Returns:
+        Transform morphism that applies the function
+
+    Examples:
+        >>> # Simple transformation
+        >>> double = transform(lambda x: x * 2)
+        >>> result = execute(double, 5)  # 10
+        >>>
+        >>> # With explicit types
+        >>> Number = DataType("Number", int)
+        >>> double = transform(lambda x: x * 2, dom=Number, cod=Number)
+        >>>
+        >>> # Named transformation
+        >>> parse = transform(
+        ...     lambda text: json.loads(text),
+        ...     name="parse_json"
+        ... )
+        >>>
+        >>> # Composition
+        >>> pipeline = (
+        ...     transform(lambda x: x.strip())
+        ...     >> transform(lambda x: x.upper())
+        ...     >> transform(lambda x: f"Hello, {x}!")
+        ... )
+        >>> execute(pipeline, "  alice  ")  # "Hello, ALICE!"
+
+    Use Cases:
+        - Data parsing and formatting
+        - Type conversions
+        - Simple computations
+        - String manipulation
+        - Dictionary transformations
+
+    See Also:
+        - filter_by(): Filter data with a predicate
+        - map_over(): Apply transformation to lists
+        - Transform: Class-based approach for complex cases
+    """
+    # Auto-generate name if not provided
+    if name is None:
+        fn_name = getattr(fn, "__name__", "transform")
+        name = fn_name if fn_name != "<lambda>" else "transform"
+
+    # Use generic shared types if not provided
+    # Use a single generic type so transforms can compose freely
+    if dom is None:
+        dom = DataType("Any")  # Shared generic type
+    if cod is None:
+        cod = DataType("Any")  # Shared generic type
+
+    # Create a Transform subclass that implements execute_impl
+    class FunctionTransform(Transform):
+        def execute_impl(self, data: Any) -> Any:
+            return fn(data)
+
+    return FunctionTransform(name=name, dom=dom, cod=cod)
+
+
+def filter_by(
+    predicate: Callable[[Any], bool],
+    *,
+    name: Optional[str] = None,
+    type: Optional[DataType] = None,
+) -> Filter:
+    """
+    Create a filter morphism from a predicate function.
+
+    Filters data based on a boolean condition. Returns the input unchanged
+    if the predicate is True, raises ValueError if False.
+
+    Args:
+        predicate: Function that returns True to keep, False to reject
+        name: Optional name (auto-generated if not provided)
+        type: Optional data type (inferred if not provided)
+
+    Returns:
+        Filter morphism that validates data
+
+    Examples:
+        >>> # Filter positive numbers
+        >>> positive = filter_by(lambda x: x > 0)
+        >>> execute(positive, 5)  # 5
+        >>> execute(positive, -3)  # Raises ValueError
+        >>>
+        >>> # Named filter with type
+        >>> Number = DataType("Number", int)
+        >>> even = filter_by(lambda x: x % 2 == 0, name="even_only", type=Number)
+        >>>
+        >>> # Composition with transforms
+        >>> pipeline = (
+        ...     transform(lambda x: int(x))
+        ...     >> filter_by(lambda x: x > 0)
+        ...     >> transform(lambda x: x * 2)
+        ... )
+        >>> execute(pipeline, "5")  # 10
+        >>> execute(pipeline, "-3")  # Raises ValueError
+
+    Use Cases:
+        - Input validation
+        - Data quality checks
+        - Conditional processing
+        - Assertions in pipelines
+
+    See Also:
+        - transform(): Transform data with a function
+        - map_over(): Process lists of items
+        - Filter: Class-based approach
+    """
+    # Auto-generate name if not provided
+    if name is None:
+        pred_name = getattr(predicate, "__name__", "filter")
+        name = pred_name if pred_name != "<lambda>" else "filter"
+
+    # Use generic type if not provided
+    # Use same "Any" type as transform for composability
+    if type is None:
+        type = DataType("Any")
+
+    # Create a Filter subclass that implements execute_impl
+    class PredicateFilter(Filter):
+        def execute_impl(self, data: Any) -> Any:
+            if not predicate(data):
+                raise ValueError(f"Filter failed for {name}")
+            return data
+
+    return PredicateFilter(name=name, dom=type, cod=type)
+
+
+def map_over(
+    fn: Callable[[Any], Any],
+    *,
+    name: Optional[str] = None,
+    parallel: Optional[bool] = None,
+) -> Batch:
+    """
+    Apply a transformation to each item in a list.
+
+    Like Python's map(), but compositional and with automatic parallelization
+    for pure functions. Perfect for processing collections of data.
+
+    Args:
+        fn: Function to apply to each item
+        name: Optional name (auto-generated if not provided)
+        parallel: Whether to process items in parallel (auto-detected)
+
+    Returns:
+        Batch morphism that processes lists
+
+    Examples:
+        >>> # Map over a list
+        >>> double_all = map_over(lambda x: x * 2)
+        >>> execute(double_all, [1, 2, 3, 4, 5])  # [2, 4, 6, 8, 10]
+        >>>
+        >>> # Named mapping
+        >>> uppercase_all = map_over(lambda s: s.upper(), name="uppercase")
+        >>> execute(uppercase_all, ["alice", "bob"])  # ["ALICE", "BOB"]
+        >>>
+        >>> # Composition
+        >>> pipeline = (
+        ...     map_over(lambda x: x.strip())
+        ...     >> map_over(lambda x: x.upper())
+        ...     >> map_over(lambda x: f"Hello, {x}!")
+        ... )
+        >>> execute(pipeline, ["  alice  ", "  bob  "])
+        >>> # ["Hello, ALICE!", "Hello, BOB!"]
+        >>>
+        >>> # Process complex data
+        >>> process_users = map_over(lambda user: {
+        ...     "name": user["name"].upper(),
+        ...     "age": user["age"] + 1
+        ... })
+
+    Use Cases:
+        - Batch data transformations
+        - Processing API responses
+        - Data cleaning and normalization
+        - Parallel computations
+
+    Notes:
+        - Pure functions are automatically parallelized (if parallel=None)
+        - Effectful operations run sequentially by default
+        - Use Batch class directly for more control
+
+    See Also:
+        - transform(): Transform single items
+        - filter_by(): Filter data
+        - Batch: Class-based approach with error handling
+    """
+    # Auto-generate name if not provided
+    if name is None:
+        fn_name = getattr(fn, "__name__", "map")
+        name = f"map_{fn_name}" if fn_name != "<lambda>" else "map"
+
+    # Create transform for the inner operation
+    inner = transform(fn, name=f"{name}_inner")
+
+    # Create batch morphism
+    return Batch(inner, parallel=parallel, name=name)
+
+
 # =================================================================
 # Friendly Aliases for Traced Categories
 # =================================================================
@@ -400,6 +628,10 @@ else:
 # =================================================================
 
 __all__ = [
+    # Factory functions (recommended for beginners)
+    "transform",
+    "filter_by",
+    "map_over",
     # Loops and iteration
     "Loop",
     "repeat",
