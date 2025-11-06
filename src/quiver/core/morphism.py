@@ -200,8 +200,8 @@ class IdentityMorphism(Morphism[S, S]):
     """
 
     is_pure = True
-    default_cost = 0.0
-    default_latency = 0.0
+    default_cost = 0.0  # Zero cost - identity is mathematically free
+    default_latency = 0.0  # Zero latency
 
     def __init__(self, type: DataType):
         """

@@ -126,8 +126,17 @@ class Optimizer:
 
             improvement = self.cost_model.improvement(best_rewrite.source, best_rewrite.target)
 
-            if improvement <= 0:
-                # No improvement possible
+            # Accept rewrites with improvement >= 0 (including simplifications with 0 cost reduction)
+            # Exception: identity_elimination and other simplifications are always beneficial
+            # even if cost improvement is 0, because they reduce graph complexity
+            is_simplification = best_rewrite.name in ("identity_elimination", "constant_folding")
+
+            if improvement < 0 and not is_simplification:
+                # Would make things worse
+                break
+
+            if improvement == 0 and not is_simplification:
+                # No improvement and not a graph simplification
                 break
 
             # Apply the best rewrite

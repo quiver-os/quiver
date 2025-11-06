@@ -97,6 +97,9 @@ class FilterFusion(RewriteRule):
                 )
 
             def execute_impl(self, data):
+                # Short-circuit if previous filter rejected the input
+                if data is None:
+                    return None
                 pred = self.params.get("predicate", lambda x: True)
                 return data if pred(data) else None
 
