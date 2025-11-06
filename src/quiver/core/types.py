@@ -95,3 +95,23 @@ def Ty(name: str, schema: Optional[type[BaseModel]] = None) -> DataType:
         >>> Bills = Ty("Bills", BillsSchema)
     """
     return DataType(name, schema)
+
+
+# Monoidal unit type (identity for tensor product)
+# In category theory, I ⊗ A ≅ A and A ⊗ I ≅ A
+I = DataType.__new__(DataType)
+monoidal.Ty.__init__(I)  # Initialize as empty Ty()
+I.schema = None
+
+# Make I a proper singleton - any attempt to create unit returns the same instance
+_original_datatype_new = DataType.__new__
+
+
+def _datatype_new_with_unit(cls, *args, **kwargs):
+    """Override __new__ to return singleton I when name is empty."""
+    if args and args[0] == "" or (not args and not kwargs):
+        return I
+    return _original_datatype_new(cls)
+
+
+DataType.__new__ = _datatype_new_with_unit

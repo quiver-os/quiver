@@ -33,6 +33,7 @@ __version__ = "0.1.0"
 from .core import (
     DataType,
     ExecutionFunctor,
+    I,
     IdentityMorphism,
     Morphism,
     Ty,
@@ -104,6 +105,7 @@ __all__ = [
     # Types
     "DataType",
     "Ty",
+    "I",
     # Morphisms
     "Morphism",
     "IdentityMorphism",

@@ -11,13 +11,14 @@ This module provides the foundational Layer 1 (Base Category) components:
 
 from .functor import ExecutionFunctor, execute
 from .morphism import IdentityMorphism, Morphism, identity
-from .types import DataType, Ty
+from .types import DataType, I, Ty
 from .utils import get_max_latency, get_total_cost, is_pure_query
 
 __all__ = [
     # Types (objects)
     "DataType",
     "Ty",
+    "I",
     # Morphisms (arrows)
     "Morphism",
     "IdentityMorphism",
