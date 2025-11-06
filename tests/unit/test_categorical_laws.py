@@ -197,7 +197,6 @@ class TestCategoryLaws:
 class TestMonoidalLaws:
     """Verify monoidal structure laws."""
 
-    @pytest.mark.skip(reason="Parallel execution is currently broken - see CATEGORICAL_REVIEW.md")
     @given(small_ints, small_ints, tiny_ints, tiny_ints)
     @settings(max_examples=50)
     def test_parallel_execution_correctness(self, x: int, y: int, a: int, b: int) -> None:
@@ -206,8 +205,7 @@ class TestMonoidalLaws:
 
         Parallel composition should apply each morphism independently.
 
-        CURRENTLY BROKEN: The rigorist found that parallel execution produces
-        incorrect results. This test is skipped until the bug is fixed.
+        FIXED: Parallel execution now properly handles layer-based execution.
         """
         Int = Ty("Int")
 

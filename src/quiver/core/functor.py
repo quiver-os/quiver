@@ -123,22 +123,136 @@ class ExecutionFunctor(monoidal.Functor):
         """
         Execute a composed diagram.
 
-        For now, this handles sequential composition (>>).
-        Parallel composition (@) will be implemented in monoidal module.
+        Handles both sequential (>>) and parallel (@) composition by analyzing
+        the diagram structure layer by layer.
         """
         # If it's just a box, execute it
         if isinstance(diagram, monoidal.Box):
             return self._execute_box(diagram, data)
 
-        # For composed diagrams, execute each box in sequence
-        # Note: This is a simplified implementation
-        # A full implementation would analyze the diagram structure
-        current_data = data
+        # Group boxes into layers based on diagram structure
+        # DisCoPy diagrams are executed layer by layer
+        layers = self._extract_layers(diagram)
 
-        for box in diagram.boxes:
-            current_data = self._execute_box(box, current_data)
+        # Execute each layer in sequence
+        current_data = data
+        for layer_boxes, layer_offsets in layers:
+            current_data = self._execute_layer(
+                layer_boxes, layer_offsets, current_data, diagram.dom.inside
+            )
 
         return current_data
+
+    def _extract_layers(
+        self, diagram: monoidal.Diagram
+    ) -> list[tuple[list[monoidal.Box], list[int]]]:
+        """
+        Extract layers from a DisCoPy diagram.
+
+        Each layer contains boxes that execute in parallel at the same depth.
+
+        Returns:
+            List of (boxes, offsets) tuples, one per layer
+        """
+        if not diagram.boxes:
+            return []
+
+        layers = []
+        current_layer_boxes = []
+        current_layer_offsets = []
+        current_depth = 0
+
+        # Track position in the diagram
+        for i, (box, offset) in enumerate(zip(diagram.boxes, diagram.offsets)):
+            # Determine if this box starts a new layer
+            # Boxes in the same layer have compatible offsets for parallel execution
+            if i == 0:
+                # First box always starts first layer
+                current_layer_boxes.append(box)
+                current_layer_offsets.append(offset)
+            else:
+                # Check if this box can be in the same layer as previous boxes
+                prev_box = diagram.boxes[i - 1]
+                prev_offset = diagram.offsets[i - 1]
+
+                # If offset increases and doesn't overlap with prev box's output,
+                # it's parallel (same layer)
+                # If offset is same or overlaps, it's sequential (new layer)
+                prev_cod_width = len(prev_box.cod)
+
+                if offset >= prev_offset + prev_cod_width:
+                    # Parallel - add to current layer
+                    current_layer_boxes.append(box)
+                    current_layer_offsets.append(offset)
+                else:
+                    # Sequential - start new layer
+                    layers.append((current_layer_boxes, current_layer_offsets))
+                    current_layer_boxes = [box]
+                    current_layer_offsets = [offset]
+
+        # Don't forget the last layer
+        if current_layer_boxes:
+            layers.append((current_layer_boxes, current_layer_offsets))
+
+        return layers
+
+    def _execute_layer(
+        self,
+        boxes: list[monoidal.Box],
+        offsets: list[int],
+        data: Any,
+        dom_width: list,
+    ) -> Any:
+        """
+        Execute a single layer of boxes.
+
+        If layer has multiple boxes, they execute in parallel on different
+        parts of the input tuple.
+
+        Args:
+            boxes: Boxes to execute in this layer
+            offsets: Offset of each box in the tensor product
+            data: Input data (may be tuple for tensor types)
+            dom_width: Width of each type in domain
+
+        Returns:
+            Output data (tuple if multiple boxes)
+        """
+        if len(boxes) == 1:
+            # Single box - just execute it
+            return self._execute_box(boxes[0], data)
+
+        # Multiple boxes in parallel
+        # Convert data to tuple if needed
+        if not isinstance(data, tuple):
+            data_tuple = (data,)
+        else:
+            data_tuple = data
+
+        # Execute each box with its portion of the input
+        results = []
+        for box, offset in zip(boxes, offsets):
+            # Extract the data for this box based on offset
+            box_dom_width = len(box.dom)
+
+            # Get the slice of data for this box
+            box_data = data_tuple[offset : offset + box_dom_width]
+
+            # If box expects single input, unpack tuple
+            if box_dom_width == 1 and len(box_data) == 1:
+                box_data = box_data[0]
+
+            # Execute box
+            result = self._execute_box(box, box_data)
+
+            # Ensure result is iterable for merging
+            if not isinstance(result, tuple):
+                result = (result,)
+
+            results.extend(result)
+
+        # Return as tuple if multiple results
+        return tuple(results) if len(results) > 1 else results[0]
 
     def get_stats(self) -> dict[str, Any]:
         """

@@ -127,3 +127,4 @@ docs/.doctrees/
 
 # uv lock file (keep in version control for reproducibility)
 # uv.lock
+.hypothesis/
