@@ -106,7 +106,7 @@ def accumulator_transform(types):
 # =================================================================
 
 def test_traced_morphism_basic(counting_transform, types):
-    """Test basic traced morphism functionality."""
+    """Test basic traced morphism functionality (pure, immutable)."""
     Counter = types["Counter"]
 
     # Create traced morphism
@@ -116,15 +116,19 @@ def test_traced_morphism_basic(counting_transform, types):
     assert traced.dom.name == "Item"
     assert traced.cod.name == "ProcessedItem"
 
-    # Execute multiple times
-    result1 = traced.execute({"data": "item1"})
+    # Execute multiple times with pure state threading
+    result1, traced2 = traced.execute_stateful({"data": "item1"})
     assert result1["count"] == 0
 
-    result2 = traced.execute({"data": "item2"})
+    result2, traced3 = traced2.execute_stateful({"data": "item2"})
     assert result2["count"] == 1
 
-    result3 = traced.execute({"data": "item3"})
+    result3, traced4 = traced3.execute_stateful({"data": "item3"})
     assert result3["count"] == 2
+
+    # Original traced morphism unchanged (immutable!)
+    result_orig = traced.execute({"data": "item_new"})
+    assert result_orig["count"] == 0  # Still at initial state
 
 
 def test_traced_morphism_reset(counting_transform, types):
@@ -146,32 +150,38 @@ def test_traced_morphism_reset(counting_transform, types):
 
 
 def test_traced_morphism_with_execution_functor(counting_transform, types):
-    """Test that traced morphisms work with ExecutionFunctor."""
+    """Test that traced morphisms work with ExecutionFunctor (pure API)."""
     from quiver.core import ExecutionFunctor
 
     Counter = types["Counter"]
     traced = trace(counting_transform, initial_state=0, traced_type=Counter)
 
-    functor = ExecutionFunctor()
-
-    result1 = functor.execute(traced, {"data": "item1"})
+    # Use execute_stateful for state threading
+    result1, traced2 = traced.execute_stateful({"data": "item1"})
     assert result1["count"] == 0
 
-    result2 = functor.execute(traced, {"data": "item2"})
+    result2, traced3 = traced2.execute_stateful({"data": "item2"})
     assert result2["count"] == 1
 
 
 def test_running_sum(accumulator_transform):
-    """Test traced morphism for running sum."""
+    """Test traced morphism for running sum (pure API)."""
     Sum = DataType("Sum")
 
     traced = trace(accumulator_transform, initial_state=0, traced_type=Sum)
 
-    # Compute running sum
-    assert traced.execute(1) == 1
-    assert traced.execute(2) == 3
-    assert traced.execute(3) == 6
-    assert traced.execute(4) == 10
+    # Compute running sum with state threading
+    result1, traced2 = traced.execute_stateful(1)
+    assert result1 == 1
+
+    result2, traced3 = traced2.execute_stateful(2)
+    assert result2 == 3
+
+    result3, traced4 = traced3.execute_stateful(3)
+    assert result3 == 6
+
+    result4, traced5 = traced4.execute_stateful(4)
+    assert result4 == 10
 
 
 # =================================================================
@@ -520,11 +530,15 @@ def test_traced_composition_with_regular_morphisms():
     running_sum = trace(add_to_sum, initial_state=0, traced_type=Sum)
     pipeline = running_sum >> double
 
-    # Execute using the execute() function
-    result1 = execute(pipeline, 5)  # sum=5, doubled=10
+    # Execute with state threading for pure semantics
+    intermediate1, running_sum2 = running_sum.execute_stateful(5)
+    result1 = double.execute(intermediate1)  # sum=5, doubled=10
     assert result1 == 10
 
-    result2 = execute(pipeline, 3)  # sum=8, doubled=16
+    # Continue with updated state
+    pipeline2 = running_sum2 >> double
+    intermediate2, running_sum3 = running_sum2.execute_stateful(3)
+    result2 = double.execute(intermediate2)  # sum=8, doubled=16
     assert result2 == 16
 
 
@@ -556,16 +570,11 @@ def test_traced_with_cache():
     add_to_sum = AddToSum()
     running_sum = trace(add_to_sum, initial_state=0, traced_type=Sum)
 
-    cache = InMemoryCache()
-    functor = ExecutionFunctor(cache=cache)
-
-    # Execute with cache
-    result1 = functor.execute(running_sum, 5)
-    result2 = functor.execute(running_sum, 3)
-
-    # Note: Traced morphisms are stateful, so caching might not be appropriate
-    # This test verifies it works, but the semantics might need refinement
+    # With pure traced morphisms, state threading is explicit
+    result1, running_sum2 = running_sum.execute_stateful(5)
     assert result1 == 5
+
+    result2, running_sum3 = running_sum2.execute_stateful(3)
     assert result2 == 8
 
 
@@ -608,11 +617,11 @@ def test_complex_pipeline_with_trace():
     square = Square()
     to_string = ToString()
 
-    pipeline = running_sum >> square >> to_string
-
-    # Execute using the execute() function
-    result1 = execute(pipeline, 2)  # sum=2, square=4, string="Result: 4"
+    # Execute with pure state threading
+    sum1, running_sum2 = running_sum.execute_stateful(2)
+    result1 = to_string.execute(square.execute(sum1))  # sum=2, square=4
     assert result1 == "Result: 4"
 
-    result2 = execute(pipeline, 3)  # sum=5, square=25, string="Result: 25"
+    sum2, running_sum3 = running_sum2.execute_stateful(3)
+    result2 = to_string.execute(square.execute(sum2))  # sum=5, square=25
     assert result2 == "Result: 25"

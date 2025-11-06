@@ -44,7 +44,7 @@ class TracedMorphism(Morphism):
         inner: Morphism,
         traced_type: DataType,
         initial_state: Any,
-        is_pure: bool = False,
+        is_pure: bool | None = None,
     ):
         """
         Create a traced morphism.
@@ -54,12 +54,16 @@ class TracedMorphism(Morphism):
             inner: Morphism (X ⊗ U) → (Y ⊗ U) to trace
             traced_type: The type U to trace out
             initial_state: Initial value for the state
-            is_pure: Whether the traced computation is pure
-                    (Note: traced morphisms are generally effectful due to state)
+            is_pure: Whether the traced computation is pure.
+                    TracedMorphisms are now immutable (v0.1.1+), so they inherit
+                    purity from the inner morphism. Defaults to inner.is_pure.
 
         Raises:
             ValueError: If inner morphism doesn't have tensor product structure
         """
+        # Default: inherit purity from inner morphism
+        if is_pure is None:
+            is_pure = inner.is_pure
         # For now, we'll validate the structure at runtime
         # DisCoPy represents A @ B as a tensor product we can decompose
 
@@ -111,32 +115,80 @@ class TracedMorphism(Morphism):
 
     def execute_impl(self, x: Any) -> Any:
         """
-        Execute the traced morphism.
+        Execute the traced morphism (pure, no mutation).
 
-        Feeds the current state into the U channel, executes the inner morphism,
-        and updates the state with the U output.
+        Feeds the current state into the U channel, executes the inner morphism.
+        Returns only the output - state is not mutated.
+
+        For stateful iteration, use execute_stateful() which returns
+        (output, new_morphism) with updated state.
 
         Args:
             x: Input of type X
 
         Returns:
-            Output of type Y (state is threaded automatically)
+            Output of type Y
         """
         # Execute inner morphism with (x, current_state)
         y, new_state = self.inner.execute((x, self.state))
 
-        # Update state for next execution
-        self.state = new_state
-
+        # Return only output (don't mutate state!)
         return y
 
-    def reset(self) -> None:
+    def execute_stateful(self, x: Any) -> tuple[Any, "TracedMorphism"]:
         """
-        Reset the traced morphism's state to its initial value.
+        Execute and return (output, new_morphism) with updated state.
 
-        Useful for reusing a traced morphism on multiple independent inputs.
+        This is the pure, functional way to thread state through
+        multiple executions.
+
+        Args:
+            x: Input of type X
+
+        Returns:
+            Tuple of (output, new_morphism) where new_morphism has updated state
+
+        Example:
+            >>> traced = trace(morphism, initial_state=0)
+            >>> output1, traced2 = traced.execute_stateful(input1)
+            >>> output2, traced3 = traced2.execute_stateful(input2)
         """
-        self.state = self.initial_state
+        # Execute inner morphism with (x, current_state)
+        y, new_state = self.inner.execute((x, self.state))
+
+        # Create new morphism with updated state (immutable!)
+        new_morphism = self.with_state(new_state)
+
+        return (y, new_morphism)
+
+    def with_state(self, new_state: Any) -> "TracedMorphism":
+        """
+        Create a new TracedMorphism with updated state.
+
+        This is the pure way to "update" state - by creating a new morphism.
+
+        Args:
+            new_state: New state value
+
+        Returns:
+            New TracedMorphism with same configuration but updated state
+        """
+        return TracedMorphism(
+            name=self.name,
+            inner=self.inner,
+            traced_type=self.traced_type,
+            initial_state=new_state,
+            is_pure=self.is_pure,
+        )
+
+    def reset(self) -> "TracedMorphism":
+        """
+        Create a new TracedMorphism with state reset to initial value.
+
+        Returns:
+            New TracedMorphism with reset state
+        """
+        return self.with_state(self.initial_state)
 
     def __repr__(self) -> str:
         return f"Tr^{self.traced_type.name}({self.inner})"
