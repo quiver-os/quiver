@@ -1,0 +1,24 @@
+{
+  "name": "quiver-assistant",
+  "version": "0.1.0",
+  "description": "Interactive assistant for building Quiver data pipelines with categorical foundations",
+  "author": "Quiver Team",
+  "commands": [
+    {
+      "name": "quiver-build",
+      "description": "Interactive pipeline builder that helps you design and implement Quiver pipelines"
+    }
+  ],
+  "agents": [
+    {
+      "name": "pipeline-builder",
+      "description": "Expert Quiver developer who helps build data pipelines with categorical composition"
+    }
+  ],
+  "skills": [
+    {
+      "name": "quiver-expert",
+      "description": "Comprehensive knowledge of Quiver's API, patterns, and categorical foundations"
+    }
+  ]
+}

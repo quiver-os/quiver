@@ -24,9 +24,17 @@ The trace operator satisfies:
 5. Yanking: Tr(σ) = id
 """
 
-from quiver.traced.morphism import TracedMorphism, IteratedMorphism
-from quiver.traced.stream import StreamMorphism, StatefulStreamMorphism
-from quiver.traced.operators import trace, trace_until, trace_stream, lift_to_stream
+from quiver.traced.agent import ConversationalAgent, create_conversational_agent
+from quiver.traced.conversation import (
+    EMPTY_CONVERSATION,
+    CompactionStrategy,
+    ConversationState,
+    Message,
+    Role,
+)
+from quiver.traced.morphism import IteratedMorphism, TracedMorphism
+from quiver.traced.operators import lift_to_stream, trace, trace_stream, trace_until
+from quiver.traced.stream import StatefulStreamMorphism, StreamMorphism
 
 __all__ = [
     "TracedMorphism",
@@ -37,4 +45,13 @@ __all__ = [
     "trace_until",
     "trace_stream",
     "lift_to_stream",
+    # Conversation state
+    "ConversationState",
+    "Message",
+    "Role",
+    "CompactionStrategy",
+    "EMPTY_CONVERSATION",
+    # Conversational agents
+    "ConversationalAgent",
+    "create_conversational_agent",
 ]

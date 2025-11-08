@@ -28,6 +28,7 @@ API Integration:
 """
 
 from .api import APIError, APIMorphism
+from .caching import CachedMorphism, with_cache
 from .conditionals import Branch, Switch, branch, switch
 from .types import (
     APICall,
@@ -61,4 +62,6 @@ __all__ = [
     "OntologyAlignment",
     "APIMorphism",
     "APIError",
+    "CachedMorphism",
+    "with_cache",
 ]

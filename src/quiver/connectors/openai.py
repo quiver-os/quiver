@@ -42,6 +42,7 @@ except ImportError:
     openai = None  # type: ignore
 
 from ..core.types import DataType
+from ..effects import Effect
 from ..morphisms import LLMPrompt
 
 
@@ -115,6 +116,20 @@ class OpenAIChat(LLMPrompt):
 
         # Initialize OpenAI client
         self.client = openai.OpenAI(api_key=api_key)
+
+    @property
+    def is_deterministic(self) -> bool:
+        """
+        Check if this LLM call is deterministic.
+
+        OpenAI chat is deterministic when temperature=0, which disables sampling.
+        With temperature=0, the same prompt will always produce the same response,
+        making it safe to cache.
+
+        Returns:
+            True if temperature=0, False otherwise
+        """
+        return self.temperature == 0.0
 
     def execute_impl(self, data: Any) -> Any:
         """
@@ -206,6 +221,18 @@ class OpenAICompletion(LLMPrompt):
         # Initialize OpenAI client
         self.client = openai.OpenAI(api_key=api_key)
 
+    @property
+    def is_deterministic(self) -> bool:
+        """
+        Check if this LLM call is deterministic.
+
+        OpenAI completion is deterministic when temperature=0.
+
+        Returns:
+            True if temperature=0, False otherwise
+        """
+        return self.temperature == 0.0
+
     def execute_impl(self, data: Any) -> Any:
         """Execute the text completion."""
         try:
@@ -244,6 +271,11 @@ class OpenAIEmbedding(LLMPrompt):
     - Cheap (compared to chat/completion)
     - Deterministic (same input = same output)
 
+    Note:
+        Unlike chat/completion, embeddings are deterministic - the same input
+        always produces the same embedding vector. This means embeddings can
+        be safely cached.
+
     Examples:
         >>> embedding = OpenAIEmbedding(
         ...     name="embed",
@@ -255,7 +287,9 @@ class OpenAIEmbedding(LLMPrompt):
         >>> len(vector)  # 1536 (for text-embedding-ada-002)
     """
 
-    is_pure = False
+    # Embeddings are deterministic (no RANDOM effect)
+    # They're still effectful (NETWORK call with TIME dependency)
+    effects = Effect.NETWORK | Effect.TIME
     default_cost = 0.1  # Cheaper than chat
     default_latency = 500.0  # Faster than chat
 

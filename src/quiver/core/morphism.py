@@ -245,6 +245,37 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
             return f"{expected_type.__name__}(...)"
 
     @property
+    def is_deterministic(self) -> bool:
+        """
+        Check if this morphism is deterministic (same input always gives same output).
+
+        A morphism is deterministic if it does NOT have the RANDOM effect.
+        Non-deterministic morphisms (like LLM calls with sampling) cannot be safely cached.
+
+        Returns:
+            True if Effect.RANDOM is NOT in effects, False otherwise
+
+        Note:
+            Subclasses can override this for special cases. For example, an LLM
+            call with temperature=0 might be considered deterministic even though
+            it has NETWORK effect.
+
+        Examples:
+            >>> # Pure morphism is deterministic
+            >>> transform.is_deterministic  # True (Effect.PURE)
+            >>>
+            >>> # API call is deterministic (same URL -> same response)
+            >>> api.is_deterministic  # True (Effect.NETWORK but no RANDOM)
+            >>>
+            >>> # LLM call is non-deterministic (sampling)
+            >>> llm.is_deterministic  # False (Effect.RANDOM)
+            >>>
+            >>> # LLM with temperature=0 can override to be deterministic
+            >>> llm_deterministic.is_deterministic  # True (overridden)
+        """
+        return Effect.RANDOM not in self.effects
+
+    @property
     def is_pure(self) -> bool:
         """
         Check if this morphism is pure (has no side effects).
@@ -317,6 +348,21 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
 
         Returns:
             SHA256 hash as hex string
+
+        Warning:
+            Caching should ONLY be used with deterministic morphisms.
+            Non-deterministic morphisms (is_deterministic=False) should not
+            be cached, as they may return different results for the same input.
+
+            Before implementing caching, always check:
+                if morphism.is_deterministic:
+                    # Safe to cache
+                else:
+                    # DO NOT cache - will suppress non-determinism
+
+        Note:
+            LLM calls with sampling (temperature > 0) are non-deterministic
+            and must not be cached. LLM calls with temperature=0 can be cached.
         """
         # Serialize params
         params_str = json.dumps(self.params, sort_keys=True, default=str)
@@ -347,6 +393,7 @@ class Morphism(monoidal.Box, ABC, Generic[S, T]):
             "latency": self.latency,
             "effects": self.effects,
             "is_pure": self.effects == Effect.PURE,  # Computed, not deprecated property
+            "is_deterministic": Effect.RANDOM not in self.effects,
             "dom": str(self.dom),
             "cod": str(self.cod),
         }

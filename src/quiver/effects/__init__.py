@@ -31,6 +31,14 @@ Philosophy:
     The IO monad is the bridge between pure and impure code.
 """
 
+from .cost import (
+    ZERO_COST,
+    Cost,
+    CostEstimate,
+    CostRange,
+    DeterministicCost,
+    ensure_cost_estimate,
+)
 from .io import IO, forever, sequence, traverse, unless, when
 from .types import (
     API_CALL,
@@ -64,4 +72,11 @@ __all__ = [
     "forever",
     "when",
     "unless",
+    # Cost tracking
+    "Cost",
+    "CostEstimate",
+    "DeterministicCost",
+    "CostRange",
+    "ZERO_COST",
+    "ensure_cost_estimate",
 ]
