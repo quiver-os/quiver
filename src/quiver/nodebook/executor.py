@@ -5,14 +5,50 @@ Implements:
 - SimpleExecutor: Sequential execution with topological sort
 - Input resolution (literals vs references)
 - Cycle detection
+- Execution trace for visualization
 """
 
-from typing import Dict, List, Any, Optional, Type
+from typing import Dict, List, Any, Optional, Type, NamedTuple, Union
 from collections import deque
+from dataclasses import dataclass, asdict
 
 from .workflow import Workflow, WorkflowNode
 from .node import Node
 from .registry import NodeRegistry
+
+
+@dataclass
+class ExecutionTrace:
+    """Record of a single node execution.
+
+    Attributes:
+        node_id: Node identifier
+        class_type: Node class name
+        inputs: Resolved input values
+        outputs: Output values from execution
+        status: Execution status (success or error)
+        error: Error message if failed
+    """
+    node_id: str
+    class_type: str
+    inputs: Dict[str, Any]
+    outputs: Optional[tuple]
+    status: str  # "success" or "error"
+    error: Optional[str] = None
+
+
+@dataclass
+class ExecutionResult:
+    """Result of workflow execution.
+
+    Attributes:
+        result: Final output value(s)
+        trace: List of execution traces for all executed nodes
+        execution_order: Order in which nodes were executed
+    """
+    result: Any
+    trace: List[ExecutionTrace]
+    execution_order: List[str]
 
 
 class ExecutionError(Exception):
@@ -53,16 +89,18 @@ class SimpleExecutor:
     def execute(
         self,
         workflow: Workflow,
-        target_node: Optional[str] = None
-    ) -> Any:
+        target_node: Optional[str] = None,
+        return_trace: bool = True
+    ) -> ExecutionResult | Any:
         """Execute workflow up to target node.
 
         Args:
             workflow: Workflow to execute
             target_node: Optional node ID to stop at (if None, executes all)
+            return_trace: If True, returns ExecutionResult with trace; if False, returns just the output (legacy)
 
         Returns:
-            Tuple of outputs from target node (or last node)
+            ExecutionResult with trace if return_trace=True, otherwise tuple of outputs from target node
 
         Raises:
             CycleDetectedError: If workflow contains cycles
@@ -81,6 +119,7 @@ class SimpleExecutor:
 
         # 3. Execute nodes in order
         outputs: Dict[str, tuple] = {}
+        trace: List[ExecutionTrace] = []
 
         for node_id in execution_order:
             try:
@@ -106,14 +145,43 @@ class SimpleExecutor:
 
                 outputs[node_id] = result
 
+                # Record successful execution
+                trace.append(ExecutionTrace(
+                    node_id=node_id,
+                    class_type=node_data.class_type,
+                    inputs=inputs,
+                    outputs=result,
+                    status="success"
+                ))
+
             except Exception as e:
+                # Record failed execution
+                trace.append(ExecutionTrace(
+                    node_id=node_id,
+                    class_type=node_data.class_type,
+                    inputs=self._resolve_inputs(node_data, outputs) if node_data else {},
+                    outputs=None,
+                    status="error",
+                    error=str(e)
+                ))
+
                 raise ExecutionError(
                     f"Error executing node {node_id} ({node_data.class_type}): {e}"
                 ) from e
 
         # Return output from target or last node
         final_node = target_node or execution_order[-1]
-        return outputs[final_node]
+        final_output = outputs[final_node]
+
+        if return_trace:
+            return ExecutionResult(
+                result=final_output,
+                trace=trace,
+                execution_order=execution_order
+            )
+        else:
+            # Legacy mode: just return the output
+            return final_output
 
     def _resolve_inputs(
         self,

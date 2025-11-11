@@ -194,3 +194,106 @@ class GetDictValue(Node):
         if key in dict:
             return (dict[key], True)
         return (None, False)
+
+
+@node("AppendToList")
+class AppendToList(Node):
+    """Append an item to a list."""
+
+    schema = Schema(
+        display_name="Append to List",
+        category="data",
+        description="Add an item to the end of a list",
+        inputs=[
+            Input(name="list", type=NodeType.LIST, label="List", default=[], tooltip="Input list"),
+            Input(name="item", type=NodeType.ANY, label="Item", default=None, tooltip="Item to append")
+        ],
+        outputs=[
+            Output("result", NodeType.LIST, tooltip="List with item appended")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, list, item):
+        result = list.copy()
+        result.append(item)
+        return (result,)
+
+
+@node("JoinList")
+class JoinList(Node):
+    """Join list items into a string."""
+
+    schema = Schema(
+        display_name="Join List",
+        category="data",
+        description="Join list items into a string with separator",
+        inputs=[
+            Input(name="list", type=NodeType.LIST, label="List", default=[], tooltip="List of items to join"),
+            Input.String("separator", default=", ", tooltip="Separator between items")
+        ],
+        outputs=[
+            Output("result", NodeType.STRING, tooltip="Joined string")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, list, separator):
+        # Convert all items to strings
+        str_items = [str(item) for item in list]
+        return (separator.join(str_items),)
+
+
+@node("ReverseList")
+class ReverseList(Node):
+    """Reverse the order of items in a list."""
+
+    schema = Schema(
+        display_name="Reverse List",
+        category="data",
+        description="Reverse the order of items in a list",
+        inputs=[
+            Input(name="list", type=NodeType.LIST, label="List", default=[], tooltip="Input list")
+        ],
+        outputs=[
+            Output("result", NodeType.LIST, tooltip="Reversed list")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, list):
+        result = list.copy()
+        result.reverse()
+        return (result,)
+
+
+@node("AverageList")
+class AverageList(Node):
+    """Calculate the average of numbers in a list."""
+
+    schema = Schema(
+        display_name="Average List",
+        category="data",
+        description="Calculate the average (mean) of numbers in a list",
+        inputs=[
+            Input(name="numbers", type=NodeType.LIST, label="Numbers", default=[], tooltip="List of numbers")
+        ],
+        outputs=[
+            Output("average", NodeType.NUMBER, tooltip="Average value"),
+            Output("count", NodeType.INT, tooltip="Count of numbers")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=2.0
+    )
+
+    def execute(self, numbers):
+        if not numbers:
+            return (0, 0)
+        return (sum(numbers) / len(numbers), len(numbers))

@@ -137,29 +137,30 @@ const QuiverColorSystem = () => {
         name: "Dark Mode (Primary)",
         colors: {
           bg: {
-            primary: { hex: "#0F172A", name: "slate-950", main: true },
-            secondary: { hex: "#1E293B", name: "slate-900" },
-            tertiary: { hex: "#334155", name: "slate-700" },
-            hover: { hex: "#475569", name: "slate-600" }
+            primary: { hex: "#0C0A1A", name: "deep-purple-navy", main: true },
+            secondary: { hex: "#12101F", name: "dark-purple-navy" },
+            tertiary: { hex: "#1A172E", name: "purple-slate" },
+            elevated: { hex: "#231F3A", name: "elevated" },
+            hover: { hex: "#2E2848", name: "hover" }
           },
           text: {
-            primary: { hex: "#F1F5F9", name: "slate-50", main: true },
-            secondary: { hex: "#CBD5E1", name: "slate-300" },
-            tertiary: { hex: "#94A3B8", name: "slate-400" },
-            disabled: { hex: "#64748B", name: "slate-500" }
+            primary: { hex: "#FAFAFA", name: "off-white", main: true },
+            secondary: { hex: "#E2E8F0", name: "light-gray" },
+            tertiary: { hex: "#94A3B8", name: "muted-gray" },
+            disabled: { hex: "#64748B", name: "disabled-gray" }
           },
           border: {
-            subtle: { hex: "#1E293B", name: "slate-900" },
-            default: { hex: "#334155", name: "slate-700", main: true },
-            strong: { hex: "#475569", name: "slate-600" },
-            active: { hex: "#64748B", name: "slate-500" }
+            subtle: { hex: "#1A172E", name: "subtle" },
+            default: { hex: "#2E2848", name: "default", main: true },
+            strong: { hex: "#3E3858", name: "strong" },
+            active: { hex: "#4E4868", name: "active" }
           }
         },
         usage: [
           "Default UI mode for developer tools",
-          "Reduces eye strain in long sessions",
-          "Professional, modern aesthetic",
-          "Primary brand presentation"
+          "Balanced contrast without harshness",
+          "Minimal eye strain in long sessions",
+          "Premium, professional aesthetic"
         ]
       },
       
@@ -173,15 +174,15 @@ const QuiverColorSystem = () => {
             hover: { hex: "#E2E8F0", name: "slate-200" }
           },
           text: {
-            primary: { hex: "#0F172A", name: "slate-950", main: true },
-            secondary: { hex: "#334155", name: "slate-700" },
+            primary: { hex: "#1A172E", name: "slate-950", main: true },
+            secondary: { hex: "#2E2848", name: "slate-700" },
             tertiary: { hex: "#64748B", name: "slate-500" },
             disabled: { hex: "#94A3B8", name: "slate-400" }
           },
           border: {
             subtle: { hex: "#F1F5F9", name: "slate-100" },
             default: { hex: "#E2E8F0", name: "slate-200", main: true },
-            strong: { hex: "#CBD5E1", name: "slate-300" },
+            strong: { hex: "#E2E8F0", name: "slate-300" },
             active: { hex: "#94A3B8", name: "slate-400" }
           }
         },
@@ -218,8 +219,8 @@ const QuiverColorSystem = () => {
         },
         {
           name: "Dark Overlay",
-          gradient: "linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.8) 100%)",
-          stops: ["rgba(15, 23, 42, 0)", "rgba(15, 23, 42, 0.8)"],
+          gradient: "linear-gradient(180deg, rgba(12, 10, 26, 0) 0%, rgba(12, 10, 26, 0.95) 100%)",
+          stops: ["rgba(12, 10, 26, 0)", "rgba(12, 10, 26, 0.95)"],
           usage: "Card overlays, image gradients, depth effects"
         }
       ]
@@ -277,11 +278,11 @@ const QuiverColorSystem = () => {
         height: '80px',
         backgroundColor: hex,
         borderRadius: '12px',
-        border: main ? '3px solid #8B5CF6' : '1px solid #334155',
+        border: main ? '3px solid #8B5CF6' : '1px solid #2E2848',
         boxShadow: main ? '0 0 20px rgba(139, 92, 246, 0.3)' : '0 2px 8px rgba(0,0,0,0.3)',
         marginBottom: '0.5rem'
       }} />
-      <div style={{ fontSize: '0.75rem', color: '#CBD5E1', fontWeight: main ? '700' : '400' }}>
+      <div style={{ fontSize: '0.75rem', color: '#E2E8F0', fontWeight: main ? '700' : '400' }}>
         {name}
       </div>
       <div style={{ fontSize: '0.7rem', color: '#64748B', fontFamily: 'monospace', marginTop: '0.25rem' }}>
@@ -306,7 +307,7 @@ const QuiverColorSystem = () => {
         height: '80px',
         background: gradient,
         borderRadius: '12px',
-        border: '1px solid #334155',
+        border: '1px solid #2E2848',
         marginBottom: '0.5rem',
         boxShadow: '0 2px 8px rgba(0,0,0,0.3)'
       }} />
@@ -322,8 +323,8 @@ const QuiverColorSystem = () => {
   return (
     <div style={{
       minHeight: '100vh',
-      background: '#0F172A',
-      color: '#F1F5F9',
+      background: '#0C0A1A',
+      color: '#FAFAFA',
       padding: '3rem 2rem',
       fontFamily: "'Inter', system-ui, sans-serif"
     }}>
@@ -348,8 +349,8 @@ const QuiverColorSystem = () => {
             <button
               onClick={() => setShowAccessibility(!showAccessibility)}
               style={{
-                background: showAccessibility ? '#8B5CF6' : '#1E293B',
-                border: `2px solid ${showAccessibility ? '#8B5CF6' : '#334155'}`,
+                background: showAccessibility ? '#8B5CF6' : '#12101F',
+                border: `2px solid ${showAccessibility ? '#8B5CF6' : '#2E2848'}`,
                 color: '#F1F5F9',
                 padding: '0.75rem 1.5rem',
                 borderRadius: '8px',
@@ -404,15 +405,15 @@ const QuiverColorSystem = () => {
           </div>
 
           <div style={{
-            background: '#1E293B',
-            border: '1px solid #334155',
+            background: '#12101F',
+            border: '1px solid #2E2848',
             borderRadius: '12px',
             padding: '1.5rem'
           }}>
             <h4 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '0.75rem', color: '#8B5CF6' }}>
               Usage Guidelines
             </h4>
-            <ul style={{ margin: 0, paddingLeft: '1.5rem', color: '#CBD5E1', fontSize: '0.9rem', lineHeight: '1.8' }}>
+            <ul style={{ margin: 0, paddingLeft: '1.5rem', color: '#E2E8F0', fontSize: '0.9rem', lineHeight: '1.8' }}>
               {colorSystem.primary.usage.map((use, i) => (
                 <li key={i}>{use}</li>
               ))}
@@ -447,15 +448,15 @@ const QuiverColorSystem = () => {
           </div>
 
           <div style={{
-            background: '#1E293B',
-            border: '1px solid #334155',
+            background: '#12101F',
+            border: '1px solid #2E2848',
             borderRadius: '12px',
             padding: '1.5rem'
           }}>
             <h4 style={{ fontSize: '0.9rem', fontWeight: '700', marginBottom: '0.75rem', color: '#06B6D4' }}>
               Usage Guidelines
             </h4>
-            <ul style={{ margin: 0, paddingLeft: '1.5rem', color: '#CBD5E1', fontSize: '0.9rem', lineHeight: '1.8' }}>
+            <ul style={{ margin: 0, paddingLeft: '1.5rem', color: '#E2E8F0', fontSize: '0.9rem', lineHeight: '1.8' }}>
               {colorSystem.accent.usage.map((use, i) => (
                 <li key={i}>{use}</li>
               ))}
@@ -479,8 +480,8 @@ const QuiverColorSystem = () => {
           }}>
             {Object.entries(colorSystem.semantic.groups).map(([key, group]) => (
               <div key={key} style={{
-                background: '#1E293B',
-                border: '1px solid #334155',
+                background: '#12101F',
+                border: '1px solid #2E2848',
                 borderRadius: '12px',
                 padding: '1.5rem'
               }}>
@@ -506,7 +507,7 @@ const QuiverColorSystem = () => {
                           marginBottom: '0.5rem'
                         }}
                       />
-                      <div style={{ fontSize: '0.7rem', color: '#CBD5E1' }}>{name}</div>
+                      <div style={{ fontSize: '0.7rem', color: '#E2E8F0' }}>{name}</div>
                       <div style={{ fontSize: '0.65rem', color: '#64748B', fontFamily: 'monospace' }}>{hex}</div>
                     </div>
                   ))}
@@ -515,10 +516,10 @@ const QuiverColorSystem = () => {
                 <div style={{
                   fontSize: '0.8rem',
                   color: '#94A3B8',
-                  borderTop: '1px solid #334155',
+                  borderTop: '1px solid #2E2848',
                   paddingTop: '1rem'
                 }}>
-                  <strong style={{ color: '#CBD5E1' }}>Use for:</strong>
+                  <strong style={{ color: '#E2E8F0' }}>Use for:</strong>
                   <ul style={{ margin: '0.5rem 0 0 0', paddingLeft: '1.25rem' }}>
                     {group.usage.map((use, i) => (
                       <li key={i}>{use}</li>
@@ -554,8 +555,8 @@ const QuiverColorSystem = () => {
                 }}>
                   {Object.entries(modeData.colors).map(([category, shades]) => (
                     <div key={category} style={{
-                      background: '#1E293B',
-                      border: '1px solid #334155',
+                      background: '#12101F',
+                      border: '1px solid #2E2848',
                       borderRadius: '12px',
                       padding: '1.5rem'
                     }}>
@@ -590,11 +591,11 @@ const QuiverColorSystem = () => {
                               height: '40px',
                               backgroundColor: hex,
                               borderRadius: '6px',
-                              border: '1px solid #334155',
+                              border: '1px solid #2E2848',
                               flexShrink: 0
                             }} />
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: '0.8rem', color: '#CBD5E1', fontWeight: main ? '700' : '500' }}>
+                              <div style={{ fontSize: '0.8rem', color: '#E2E8F0', fontWeight: main ? '700' : '500' }}>
                                 {level} {main && '★'}
                               </div>
                               <div style={{ fontSize: '0.7rem', color: '#64748B', fontFamily: 'monospace' }}>
@@ -628,21 +629,21 @@ const QuiverColorSystem = () => {
           }}>
             {colorSystem.gradients.presets.map((preset, i) => (
               <div key={i} style={{
-                background: '#1E293B',
-                border: '1px solid #334155',
+                background: '#12101F',
+                border: '1px solid #2E2848',
                 borderRadius: '12px',
                 padding: '1.5rem'
               }}>
                 <GradientSwatch {...preset} />
                 <div style={{ fontSize: '0.85rem', color: '#94A3B8' }}>
-                  <strong style={{ color: '#CBD5E1' }}>Use for:</strong> {preset.usage}
+                  <strong style={{ color: '#E2E8F0' }}>Use for:</strong> {preset.usage}
                 </div>
                 <div
                   onClick={() => copyToClipboard(preset.gradient)}
                   style={{
                     marginTop: '1rem',
                     padding: '0.75rem',
-                    background: '#0F172A',
+                    background: '#1A172E',
                     borderRadius: '6px',
                     fontSize: '0.75rem',
                     fontFamily: 'monospace',
@@ -666,25 +667,25 @@ const QuiverColorSystem = () => {
             </h2>
             
             <div style={{
-              background: '#1E293B',
-              border: '1px solid #334155',
+              background: '#12101F',
+              border: '1px solid #2E2848',
               borderRadius: '12px',
               padding: '2rem'
             }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '1.5rem' }}>
-                Primary Purple on Dark Background
+                Primary Purple on Deep Purple-Navy Background
               </h3>
               
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem' }}>
                 {Object.entries(colorSystem.primary.colors).map(([shade, { hex, name }]) => {
-                  const darkBg = colorSystem.neutrals.dark.colors.bg.primary.hex;
+                  const darkBg = '#0C0A1A'; // Deep purple-navy
                   const ratio = getContrastRatio(hex, darkBg);
                   const rating = getAccessibilityRating(ratio);
                   
                   return (
                     <div key={shade} style={{
                       padding: '1rem',
-                      background: '#0F172A',
+                      background: '#1A172E',
                       borderRadius: '8px',
                       border: `2px solid ${rating.color}`
                     }}>
@@ -763,8 +764,8 @@ const QuiverColorSystem = () => {
           }}>
             {/* CSS Variables */}
             <div style={{
-              background: '#1E293B',
-              border: '1px solid #334155',
+              background: '#12101F',
+              border: '1px solid #2E2848',
               borderRadius: '12px',
               padding: '1.5rem'
             }}>
@@ -772,12 +773,12 @@ const QuiverColorSystem = () => {
                 CSS Variables
               </h3>
               <pre style={{
-                background: '#0F172A',
+                background: '#1A172E',
                 padding: '1rem',
                 borderRadius: '8px',
                 fontSize: '0.75rem',
                 overflow: 'auto',
-                color: '#CBD5E1',
+                color: '#E2E8F0',
                 fontFamily: 'monospace',
                 lineHeight: '1.6'
               }}>
@@ -796,17 +797,18 @@ const QuiverColorSystem = () => {
   --red-500: #EF4444;
   
   /* Neutrals Dark */
-  --slate-950: #0F172A;
-  --slate-900: #1E293B;
-  --slate-700: #334155;
+  --deep-purple-navy: #0C0A1A;
+  --dark-purple-navy: #12101F;
+  --purple-slate: #1A172E;
+  --elevated: #231F3A;
 }`}
               </pre>
             </div>
 
             {/* Tailwind Config */}
             <div style={{
-              background: '#1E293B',
-              border: '1px solid #334155',
+              background: '#12101F',
+              border: '1px solid #2E2848',
               borderRadius: '12px',
               padding: '1.5rem'
             }}>
@@ -814,12 +816,12 @@ const QuiverColorSystem = () => {
                 Tailwind Config
               </h3>
               <pre style={{
-                background: '#0F172A',
+                background: '#1A172E',
                 padding: '1rem',
                 borderRadius: '8px',
                 fontSize: '0.75rem',
                 overflow: 'auto',
-                color: '#CBD5E1',
+                color: '#E2E8F0',
                 fontFamily: 'monospace',
                 lineHeight: '1.6'
               }}>
@@ -838,8 +840,8 @@ const QuiverColorSystem = () => {
 
             {/* Figma Tokens */}
             <div style={{
-              background: '#1E293B',
-              border: '1px solid #334155',
+              background: '#12101F',
+              border: '1px solid #2E2848',
               borderRadius: '12px',
               padding: '1.5rem'
             }}>
@@ -847,12 +849,12 @@ const QuiverColorSystem = () => {
                 Design Tokens (JSON)
               </h3>
               <pre style={{
-                background: '#0F172A',
+                background: '#1A172E',
                 padding: '1rem',
                 borderRadius: '8px',
                 fontSize: '0.75rem',
                 overflow: 'auto',
-                color: '#CBD5E1',
+                color: '#E2E8F0',
                 fontFamily: 'monospace',
                 lineHeight: '1.6'
               }}>
@@ -875,7 +877,7 @@ const QuiverColorSystem = () => {
         <div style={{
           textAlign: 'center',
           padding: '2rem',
-          borderTop: '1px solid #334155',
+          borderTop: '1px solid #2E2848',
           color: '#64748B',
           fontSize: '0.9rem'
         }}>

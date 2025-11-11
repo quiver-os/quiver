@@ -168,3 +168,53 @@ class ReplaceText(Node):
 
     def execute(self, text, old, new):
         return (text.replace(old, new),)
+
+
+@node("TrimText")
+class TrimText(Node):
+    """Remove whitespace from the beginning and end of text."""
+
+    schema = Schema(
+        display_name="Trim Text",
+        category="text",
+        description="Remove leading and trailing whitespace",
+        inputs=[
+            Input.String("text", default="", tooltip="Input text")
+        ],
+        outputs=[
+            Output("result", NodeType.STRING, tooltip="Trimmed text")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, text):
+        return (text.strip(),)
+
+
+@node("ContainsText")
+class ContainsText(Node):
+    """Check if text contains a substring."""
+
+    schema = Schema(
+        display_name="Contains Text",
+        category="text",
+        description="Check if text contains a substring",
+        inputs=[
+            Input.String("text", default="", tooltip="Text to search in"),
+            Input.String("substring", default="", tooltip="Substring to search for")
+        ],
+        outputs=[
+            Output("contains", NodeType.BOOLEAN, tooltip="True if substring is found"),
+            Output("count", NodeType.INT, tooltip="Number of occurrences")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, text, substring):
+        contains = substring in text
+        count = text.count(substring)
+        return (contains, count)

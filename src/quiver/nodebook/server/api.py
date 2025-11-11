@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from quiver.nodebook import Workflow, registry
-from quiver.nodebook.executor import SimpleExecutor, ExecutionError, CycleDetectedError
+from quiver.nodebook.executor import SimpleExecutor, ExecutionError, CycleDetectedError, ExecutionResult
 from quiver.nodebook.nodes import math, text, logic, data, constants  # Import to register nodes
 
 
@@ -17,11 +17,23 @@ class ExecuteRequest(BaseModel):
     target_node: str | None = None  # Optional target node for lazy execution
 
 
+class ExecutionTraceItem(BaseModel):
+    """Single node execution trace."""
+    node_id: str
+    class_type: str
+    inputs: Dict[str, Any]
+    outputs: Any = None
+    status: str
+    error: str | None = None
+
+
 class ExecuteResponse(BaseModel):
     """Response from workflow execution."""
     success: bool
     result: Any = None
     error: str | None = None
+    trace: list[ExecutionTraceItem] = []
+    execution_order: list[str] = []
 
 
 class NodesResponse(BaseModel):
@@ -126,15 +138,33 @@ async def execute_workflow(request: ExecuteRequest):
     """
     try:
         # Deserialize workflow from JSON
+        print(f"[DEBUG] Received workflow request: {request.workflow}")
         workflow = Workflow.from_json(request.workflow)
+        print(f"[DEBUG] Deserialized workflow: {workflow.name} with {len(workflow.nodes)} nodes")
 
-        # Execute workflow
-        result = executor.execute(workflow, target_node=request.target_node)
+        # Execute workflow with trace
+        execution_result = executor.execute(workflow, target_node=request.target_node, return_trace=True)
+        print(f"[DEBUG] Execution result: {execution_result.result} (type: {type(execution_result.result)})")
+
+        # Convert trace to response format
+        trace_items = [
+            ExecutionTraceItem(
+                node_id=t.node_id,
+                class_type=t.class_type,
+                inputs=t.inputs,
+                outputs=list(t.outputs) if isinstance(t.outputs, tuple) else t.outputs,
+                status=t.status,
+                error=t.error
+            )
+            for t in execution_result.trace
+        ]
 
         # Return success response
         return ExecuteResponse(
             success=True,
-            result=list(result) if isinstance(result, tuple) else result
+            result=list(execution_result.result) if isinstance(execution_result.result, tuple) else execution_result.result,
+            trace=trace_items,
+            execution_order=execution_result.execution_order
         )
 
     except CycleDetectedError as e:

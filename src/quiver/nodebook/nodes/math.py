@@ -172,3 +172,78 @@ class MinMax(Node):
 
     def execute(self, a, b):
         return (min(a, b), max(a, b))
+
+
+@node("Modulo")
+class Modulo(Node):
+    """Get the remainder of division."""
+
+    schema = Schema(
+        display_name="Modulo",
+        category="math",
+        description="Get the remainder of a divided by b",
+        inputs=[
+            Input.Number("a", default=10, tooltip="Dividend"),
+            Input.Number("b", default=3, tooltip="Divisor")
+        ],
+        outputs=[
+            Output("remainder", NodeType.NUMBER, tooltip="Remainder of a / b")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, a, b):
+        if b == 0:
+            raise ValueError("Cannot divide by zero")
+        return (a % b,)
+
+
+@node("Round")
+class Round(Node):
+    """Round a number to specified decimal places."""
+
+    schema = Schema(
+        display_name="Round",
+        category="math",
+        description="Round a number to specified decimal places",
+        inputs=[
+            Input.Number("value", default=0, tooltip="Number to round"),
+            Input.Int("decimals", default=0, min=0, tooltip="Number of decimal places")
+        ],
+        outputs=[
+            Output("result", NodeType.NUMBER, tooltip="Rounded number")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, value, decimals):
+        return (round(value, decimals),)
+
+
+@node("SquareRoot")
+class SquareRoot(Node):
+    """Calculate the square root of a number."""
+
+    schema = Schema(
+        display_name="Square Root",
+        category="math",
+        description="Calculate the square root of a number",
+        inputs=[
+            Input.Number("value", default=0, min=0, tooltip="Input value (must be non-negative)")
+        ],
+        outputs=[
+            Output("result", NodeType.NUMBER, tooltip="Square root of value")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, value):
+        if value < 0:
+            raise ValueError("Cannot take square root of negative number")
+        return (value ** 0.5,)

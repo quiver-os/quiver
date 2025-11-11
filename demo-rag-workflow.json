@@ -1,0 +1,358 @@
+{
+  "nodes": [
+    {
+      "id": "comment",
+      "type": "comment",
+      "position": {"x": 100, "y": 20},
+      "data": {
+        "text": "RAG Demo: Quiver Documentation Q&A\n\nThis workflow demonstrates Retrieval-Augmented Generation:\n1. Create a vector store\n2. Embed and store 3 documents about Quiver\n3. Embed user query\n4. Search for similar docs\n5. Use RAG to answer based on retrieved context\n\nRequires: OPENAI_API_KEY environment variable",
+        "color": "#FDE047"
+      }
+    },
+    {
+      "id": "store-init",
+      "type": "quiverNode",
+      "position": {"x": 100, "y": 200},
+      "data": {
+        "label": "Create Vector Store",
+        "nodeType": "CreateVectorStore",
+        "inputs": [
+          {"name": "store_name", "type": "STRING", "label": "Store Name", "default": "quiver_docs"}
+        ],
+        "outputs": [
+          {"name": "store_name", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "store_name": "quiver_docs"
+        }
+      }
+    },
+    {
+      "id": "doc1-text",
+      "type": "quiverNode",
+      "position": {"x": 100, "y": 350},
+      "data": {
+        "label": "Doc 1: What is Quiver?",
+        "nodeType": "TextConstant",
+        "inputs": [
+          {"name": "value", "type": "STRING", "label": "Value", "default": "", "multiline": true}
+        ],
+        "outputs": [
+          {"name": "value", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "value": "Quiver is a functional programming framework based on category theory. It provides composable morphisms, effect tracking, and type-safe data transformations. Quiver uses monoidal categories to express parallel and sequential composition of operations."
+        }
+      }
+    },
+    {
+      "id": "doc1-embed",
+      "type": "quiverNode",
+      "position": {"x": 400, "y": 350},
+      "data": {
+        "label": "Embed Doc 1",
+        "nodeType": "TextEmbedding",
+        "inputs": [
+          {"name": "text", "type": "STRING"},
+          {"name": "api_key", "type": "STRING", "default": ""},
+          {"name": "model", "type": "STRING", "default": "text-embedding-3-small"}
+        ],
+        "outputs": [
+          {"name": "embedding", "type": "LIST"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "api_key": "",
+          "model": "text-embedding-3-small"
+        }
+      }
+    },
+    {
+      "id": "doc1-store",
+      "type": "quiverNode",
+      "position": {"x": 700, "y": 300},
+      "data": {
+        "label": "Store Doc 1",
+        "nodeType": "StoreEmbedding",
+        "inputs": [
+          {"name": "store_name", "type": "STRING"},
+          {"name": "doc_id", "type": "STRING", "default": "doc1"},
+          {"name": "embedding", "type": "LIST"},
+          {"name": "text", "type": "STRING"},
+          {"name": "metadata", "type": "DICT", "default": {}}
+        ],
+        "outputs": [
+          {"name": "success", "type": "BOOLEAN"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "doc_id": "doc1",
+          "metadata": {}
+        }
+      }
+    },
+    {
+      "id": "doc2-text",
+      "type": "quiverNode",
+      "position": {"x": 100, "y": 520},
+      "data": {
+        "label": "Doc 2: Morphisms",
+        "nodeType": "TextConstant",
+        "inputs": [
+          {"name": "value", "type": "STRING", "default": "", "multiline": true}
+        ],
+        "outputs": [
+          {"name": "value", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "value": "In Quiver, morphisms are the fundamental building blocks. A morphism is a type-safe transformation from one DataType to another. Morphisms can be composed using the >> operator for sequential composition and the @ operator for parallel composition. Pure morphisms have no side effects, while effectful morphisms track their effects."
+        }
+      }
+    },
+    {
+      "id": "doc2-embed",
+      "type": "quiverNode",
+      "position": {"x": 400, "y": 520},
+      "data": {
+        "label": "Embed Doc 2",
+        "nodeType": "TextEmbedding",
+        "inputs": [
+          {"name": "text", "type": "STRING"},
+          {"name": "api_key", "type": "STRING", "default": ""},
+          {"name": "model", "type": "STRING", "default": "text-embedding-3-small"}
+        ],
+        "outputs": [
+          {"name": "embedding", "type": "LIST"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "api_key": "",
+          "model": "text-embedding-3-small"
+        }
+      }
+    },
+    {
+      "id": "doc2-store",
+      "type": "quiverNode",
+      "position": {"x": 700, "y": 470},
+      "data": {
+        "label": "Store Doc 2",
+        "nodeType": "StoreEmbedding",
+        "inputs": [
+          {"name": "store_name", "type": "STRING"},
+          {"name": "doc_id", "type": "STRING", "default": "doc2"},
+          {"name": "embedding", "type": "LIST"},
+          {"name": "text", "type": "STRING"},
+          {"name": "metadata", "type": "DICT", "default": {}}
+        ],
+        "outputs": [
+          {"name": "success", "type": "BOOLEAN"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "doc_id": "doc2",
+          "metadata": {}
+        }
+      }
+    },
+    {
+      "id": "doc3-text",
+      "type": "quiverNode",
+      "position": {"x": 100, "y": 690},
+      "data": {
+        "label": "Doc 3: Quiver Nodebook",
+        "nodeType": "TextConstant",
+        "inputs": [
+          {"name": "value", "type": "STRING", "default": "", "multiline": true}
+        ],
+        "outputs": [
+          {"name": "value", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "value": "Quiver Nodebook is a visual workflow builder for creating Quiver pipelines. It provides a node-based interface where users can drag and drop nodes, connect them with edges, and execute workflows. The nodebook supports features like undo/redo, auto-layout, export to image, and real-time validation."
+        }
+      }
+    },
+    {
+      "id": "doc3-embed",
+      "type": "quiverNode",
+      "position": {"x": 400, "y": 690},
+      "data": {
+        "label": "Embed Doc 3",
+        "nodeType": "TextEmbedding",
+        "inputs": [
+          {"name": "text", "type": "STRING"},
+          {"name": "api_key", "type": "STRING", "default": ""},
+          {"name": "model", "type": "STRING", "default": "text-embedding-3-small"}
+        ],
+        "outputs": [
+          {"name": "embedding", "type": "LIST"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "api_key": "",
+          "model": "text-embedding-3-small"
+        }
+      }
+    },
+    {
+      "id": "doc3-store",
+      "type": "quiverNode",
+      "position": {"x": 700, "y": 640},
+      "data": {
+        "label": "Store Doc 3",
+        "nodeType": "StoreEmbedding",
+        "inputs": [
+          {"name": "store_name", "type": "STRING"},
+          {"name": "doc_id", "type": "STRING", "default": "doc3"},
+          {"name": "embedding", "type": "LIST"},
+          {"name": "text", "type": "STRING"},
+          {"name": "metadata", "type": "DICT", "default": {}}
+        ],
+        "outputs": [
+          {"name": "success", "type": "BOOLEAN"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "doc_id": "doc3",
+          "metadata": {}
+        }
+      }
+    },
+    {
+      "id": "query",
+      "type": "quiverNode",
+      "position": {"x": 1050, "y": 200},
+      "data": {
+        "label": "User Query",
+        "nodeType": "TextConstant",
+        "inputs": [
+          {"name": "value", "type": "STRING", "default": "", "multiline": true}
+        ],
+        "outputs": [
+          {"name": "value", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "value": "What operators are used to compose morphisms?"
+        }
+      }
+    },
+    {
+      "id": "query-embed",
+      "type": "quiverNode",
+      "position": {"x": 1050, "y": 350},
+      "data": {
+        "label": "Embed Query",
+        "nodeType": "TextEmbedding",
+        "inputs": [
+          {"name": "text", "type": "STRING"},
+          {"name": "api_key", "type": "STRING", "default": ""},
+          {"name": "model", "type": "STRING", "default": "text-embedding-3-small"}
+        ],
+        "outputs": [
+          {"name": "embedding", "type": "LIST"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "api_key": "",
+          "model": "text-embedding-3-small"
+        }
+      }
+    },
+    {
+      "id": "search",
+      "type": "quiverNode",
+      "position": {"x": 1050, "y": 500},
+      "data": {
+        "label": "Search Similar Docs",
+        "nodeType": "SearchSimilar",
+        "inputs": [
+          {"name": "store_name", "type": "STRING"},
+          {"name": "query_embedding", "type": "LIST"},
+          {"name": "top_k", "type": "INT", "default": 2}
+        ],
+        "outputs": [
+          {"name": "results", "type": "LIST"}
+        ],
+        "is_pure": true,
+        "parameters": {
+          "top_k": 2
+        }
+      }
+    },
+    {
+      "id": "extract",
+      "type": "quiverNode",
+      "position": {"x": 1050, "y": 650},
+      "data": {
+        "label": "Extract Context",
+        "nodeType": "ExtractSearchResults",
+        "inputs": [
+          {"name": "results", "type": "LIST"}
+        ],
+        "outputs": [
+          {"name": "context", "type": "STRING"}
+        ],
+        "is_pure": true,
+        "parameters": {}
+      }
+    },
+    {
+      "id": "rag",
+      "type": "quiverNode",
+      "position": {"x": 1400, "y": 500},
+      "data": {
+        "label": "RAG Answer",
+        "nodeType": "RAGChat",
+        "inputs": [
+          {"name": "query", "type": "STRING"},
+          {"name": "context", "type": "STRING"},
+          {"name": "system_prompt", "type": "STRING", "default": "You are a helpful assistant. Answer based on the provided context."},
+          {"name": "api_key", "type": "STRING", "default": ""},
+          {"name": "model", "type": "STRING", "default": "gpt-4o-mini"},
+          {"name": "temperature", "type": "NUMBER", "default": 0.7}
+        ],
+        "outputs": [
+          {"name": "response", "type": "STRING"}
+        ],
+        "is_pure": false,
+        "parameters": {
+          "system_prompt": "You are a helpful assistant that answers questions about Quiver. Use only the provided context to answer.",
+          "api_key": "",
+          "model": "gpt-4o-mini",
+          "temperature": 0.7
+        }
+      }
+    }
+  ],
+  "edges": [
+    {"id": "e1", "source": "store-init", "sourceHandle": "output-0", "target": "doc1-store", "targetHandle": "input-0"},
+    {"id": "e2", "source": "doc1-text", "sourceHandle": "output-0", "target": "doc1-embed", "targetHandle": "input-0"},
+    {"id": "e3", "source": "doc1-embed", "sourceHandle": "output-0", "target": "doc1-store", "targetHandle": "input-2"},
+    {"id": "e4", "source": "doc1-text", "sourceHandle": "output-0", "target": "doc1-store", "targetHandle": "input-3"},
+
+    {"id": "e5", "source": "store-init", "sourceHandle": "output-0", "target": "doc2-store", "targetHandle": "input-0"},
+    {"id": "e6", "source": "doc2-text", "sourceHandle": "output-0", "target": "doc2-embed", "targetHandle": "input-0"},
+    {"id": "e7", "source": "doc2-embed", "sourceHandle": "output-0", "target": "doc2-store", "targetHandle": "input-2"},
+    {"id": "e8", "source": "doc2-text", "sourceHandle": "output-0", "target": "doc2-store", "targetHandle": "input-3"},
+
+    {"id": "e9", "source": "store-init", "sourceHandle": "output-0", "target": "doc3-store", "targetHandle": "input-0"},
+    {"id": "e10", "source": "doc3-text", "sourceHandle": "output-0", "target": "doc3-embed", "targetHandle": "input-0"},
+    {"id": "e11", "source": "doc3-embed", "sourceHandle": "output-0", "target": "doc3-store", "targetHandle": "input-2"},
+    {"id": "e12", "source": "doc3-text", "sourceHandle": "output-0", "target": "doc3-store", "targetHandle": "input-3"},
+
+    {"id": "e13", "source": "query", "sourceHandle": "output-0", "target": "query-embed", "targetHandle": "input-0"},
+    {"id": "e14", "source": "query-embed", "sourceHandle": "output-0", "target": "search", "targetHandle": "input-1"},
+    {"id": "e15", "source": "store-init", "sourceHandle": "output-0", "target": "search", "targetHandle": "input-0"},
+    {"id": "e16", "source": "search", "sourceHandle": "output-0", "target": "extract", "targetHandle": "input-0"},
+
+    {"id": "e17", "source": "query", "sourceHandle": "output-0", "target": "rag", "targetHandle": "input-0"},
+    {"id": "e18", "source": "extract", "sourceHandle": "output-0", "target": "rag", "targetHandle": "input-1"}
+  ],
+  "savedAt": "2025-11-09T06:00:00.000Z"
+}

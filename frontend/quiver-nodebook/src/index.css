@@ -1,0 +1,52 @@
+/* ReactFlow base styles - must be imported first */
+@import 'reactflow/dist/style.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom scrollbar for dark theme */
+@layer utilities {
+  .scrollbar-dark::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-track {
+    background: #12101F;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-thumb {
+    background: #2E2848;
+    border-radius: 4px;
+  }
+
+  .scrollbar-dark::-webkit-scrollbar-thumb:hover {
+    background: #3E3858;
+  }
+}
+
+/* ReactFlow custom theming for dark mode */
+.react-flow__node {
+  @apply rounded-lg shadow-lg;
+}
+
+.react-flow__edge-path {
+  stroke-width: 2;
+}
+
+.react-flow__controls {
+  @apply bg-dark-bg-secondary border border-dark-border rounded-lg;
+}
+
+.react-flow__controls-button {
+  @apply bg-dark-bg-secondary text-dark-text-primary border-dark-border;
+}
+
+.react-flow__controls-button:hover {
+  @apply bg-dark-bg-tertiary;
+}
+
+.react-flow__minimap {
+  @apply bg-dark-bg-secondary border border-dark-border rounded-lg;
+}

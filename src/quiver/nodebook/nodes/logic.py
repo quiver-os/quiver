@@ -150,3 +150,27 @@ class IsEmpty(Node):
         except TypeError:
             # If len() doesn't work, check if None
             return (value is None,)
+
+
+@node("Xor")
+class Xor(Node):
+    """Logical XOR (exclusive OR)."""
+
+    schema = Schema(
+        display_name="XOR",
+        category="logic",
+        description="Logical XOR: true if exactly one input is true",
+        inputs=[
+            Input.Boolean("a", default=False, tooltip="First boolean"),
+            Input.Boolean("b", default=False, tooltip="Second boolean")
+        ],
+        outputs=[
+            Output("result", NodeType.BOOLEAN, tooltip="a XOR b")
+        ],
+        effects=["pure"],
+        cost=0.0,
+        latency=1.0
+    )
+
+    def execute(self, a, b):
+        return (a != b,)

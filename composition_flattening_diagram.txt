@@ -1,0 +1,293 @@
+COMPOSITION FLATTENING: Visual Explanation
+===========================================
+
+SCENARIO: gene_filter >> codes_for >> associated_with
+
+═══════════════════════════════════════════════════════════════════════════════
+CURRENT BEHAVIOR (Flattened - Loses Structure)
+═══════════════════════════════════════════════════════════════════════════════
+
+Step 1: gene_filter >> codes_for
+─────────────────────────────────
+    Input:
+    ┌─────────────┐         ┌─────────────┐
+    │   Filter    │   >>    │ codes_for   │
+    │ Gene → Gene │         │ Gene → Prot │
+    └─────────────┘         └─────────────┘
+
+    RelationalMorphism.__rshift__() creates:
+    ┌──────────────────────────┐
+    │   RelationalMorphism     │
+    │   Gene → Protein         │  ← Filter info LOST!
+    │   name: "filter >> ..."  │
+    │   (no left/right attrs)  │
+    └──────────────────────────┘
+
+    InMemoryRelationalMorphism.__rshift__() wraps it:
+    ┌──────────────────────────────────┐
+    │  InMemoryRelationalMorphism      │
+    │  Gene → Protein                  │
+    │  _is_composition = True          │
+    │  _left_morphism = gene_filter    │  ← Kept for execution
+    │  _right_morphism = codes_for     │
+    └──────────────────────────────────┘
+         ↑
+         └─ BUT: No public left/right attributes!
+            Backend can't see this!
+
+
+Step 2: (gene_filter >> codes_for) >> associated_with
+──────────────────────────────────────────────────────
+    Input:
+    ┌────────────────────┐         ┌──────────────────┐
+    │ InMemoryRelMorph   │   >>    │ associated_with  │
+    │ Gene → Protein     │         │ Prot → Disease   │
+    └────────────────────┘         └──────────────────┘
+
+    Again creates:
+    ┌──────────────────────────┐
+    │   RelationalMorphism     │
+    │   Gene → Disease         │  ← Protein LOST!
+    │   (no composition info)  │  ← Filter LOST!
+    └──────────────────────────┘
+
+    Wrapped:
+    ┌──────────────────────────────────┐
+    │  InMemoryRelationalMorphism      │
+    │  Gene → Disease                  │  ← Final result
+    │  _is_composition = True          │
+    │  _left = prev_composition        │
+    │  _right = associated_with        │
+    └──────────────────────────────────┘
+
+
+PostgreSQL Backend sees:
+────────────────────────
+    InMemoryRelationalMorphism("...", Gene, Disease)
+
+    Backend asks:
+    - What's the source table? → genes
+    - What's the target table? → diseases
+    - Any intermediate types? → UNKNOWN (lost!)
+    - Any filters? → UNKNOWN (lost!)
+
+    Generated SQL:
+    ┌─────────────────────────────────────┐
+    │ SELECT d2.*                         │
+    │ FROM genes g1                       │
+    │ JOIN genes_diseases j3              │  ← Guessed junction table
+    │   ON g1.id = j3.gene_id             │
+    │ JOIN diseases d2                    │
+    │   ON j3.disease_id = d2.id          │
+    │                                     │
+    │ -- NO WHERE CLAUSE!                 │  ← Filter missing!
+    │ -- NO protein table!                │  ← Intermediate type lost!
+    └─────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+PROPOSED BEHAVIOR (Structure Preserved)
+═══════════════════════════════════════════════════════════════════════════════
+
+Step 1: gene_filter >> codes_for
+─────────────────────────────────
+    Input:
+    ┌─────────────┐         ┌─────────────┐
+    │   Filter    │   >>    │ codes_for   │
+    │ Gene → Gene │         │ Gene → Prot │
+    └─────────────┘         └─────────────┘
+
+    ComposedMorphism created:
+    ┌──────────────────────────────────┐
+    │      ComposedMorphism            │
+    │      Gene → Protein              │
+    │                                  │
+    │  .left  = gene_filter  ───┐     │
+    │  .right = codes_for       │     │
+    └───────────────────────────│─────┘
+                                │
+            ┌───────────────────┘
+            ↓
+    PUBLIC attributes!
+    Backend can traverse!
+
+
+Step 2: (gene_filter >> codes_for) >> associated_with
+──────────────────────────────────────────────────────
+    Input:
+    ┌──────────────────┐         ┌──────────────────┐
+    │ ComposedMorphism │   >>    │ associated_with  │
+    │ Gene → Protein   │         │ Prot → Disease   │
+    └──────────────────┘         └──────────────────┘
+
+    Another ComposedMorphism:
+    ┌──────────────────────────────────────────┐
+    │         ComposedMorphism                 │
+    │         Gene → Disease                   │
+    │                                          │
+    │  .left  = (gene_filter >> codes_for) ───┼──┐
+    │  .right = associated_with                │  │
+    └──────────────────────────────────────────┘  │
+                                                   │
+        ┌──────────────────────────────────────────┘
+        ↓
+    ┌──────────────────────┐
+    │  ComposedMorphism    │
+    │  Gene → Protein      │
+    │                      │
+    │  .left  = gene_filter├──┐
+    │  .right = codes_for  │  │
+    └──────────────────────┘  │
+                              │
+        ┌─────────────────────┘
+        ↓
+    ┌──────────────┐
+    │    Filter    │  ← Still accessible!
+    │ Gene → Gene  │
+    │ Q.chrom="17" │
+    └──────────────┘
+
+
+PostgreSQL Backend sees:
+────────────────────────
+    ComposedMorphism with full structure!
+
+    Backend traverses:
+    query.left = ComposedMorphism(gene_filter >> codes_for)
+        query.left.left = Filter(Gene, Q.chromosome == "17")  ✓
+        query.left.right = InMemoryRelationalMorphism("codes_for", Gene, Protein)  ✓
+    query.right = InMemoryRelationalMorphism("associated_with", Protein, Disease)  ✓
+
+    Backend can now:
+    1. Extract filter: Q.chromosome == "17"
+    2. Compile filter to SQL: "chromosome = '17'"
+    3. See intermediate type: Protein
+    4. Build proper JOIN chain: Gene → Protein → Disease
+
+    Generated SQL:
+    ┌─────────────────────────────────────────────┐
+    │ SELECT d4.*                                 │
+    │ FROM genes g1                               │
+    │ WHERE g1.chromosome = '17'          ← FILTER!
+    │ JOIN gene_protein j2                        │
+    │   ON g1.id = j2.gene_id                     │
+    │ JOIN proteins p3                    ← PROTEINS!
+    │   ON j2.protein_id = p3.id                  │
+    │ JOIN protein_disease j5                     │
+    │   ON p3.id = j5.protein_id                  │
+    │ JOIN diseases d4                            │
+    │   ON j5.disease_id = d4.id                  │
+    └─────────────────────────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+KEY DIFFERENCES
+═══════════════════════════════════════════════════════════════════════════════
+
+┌─────────────────────┬──────────────────┬──────────────────────┐
+│ Aspect              │ Flattened        │ Structured           │
+├─────────────────────┼──────────────────┼──────────────────────┤
+│ Type returned       │ InMemoryRelMorph │ ComposedMorphism     │
+│ Has .left/.right    │ ✗ No             │ ✓ Yes                │
+│ Filter visible      │ ✗ No             │ ✓ Yes                │
+│ Intermediate types  │ ✗ Lost           │ ✓ Preserved          │
+│ Backend can compile │ ✗ Limited        │ ✓ Full info          │
+│ Execution speed     │ ✓ Fast           │ ~ Slightly slower    │
+│ Memory usage        │ ✓ Low            │ ~ Slightly higher    │
+│ Optimization        │ ✗ Impossible     │ ✓ Possible           │
+│ Debugging           │ ✗ Opaque         │ ✓ Inspectable        │
+└─────────────────────┴──────────────────┴──────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+EXECUTION COMPARISON
+═══════════════════════════════════════════════════════════════════════════════
+
+Flattened (current):
+────────────────────
+    query.execute("BRCA1")
+      ↓
+    _execute_composition(data)
+      ↓
+    intermediate = _left_morphism.execute(data)  # Gene filter >> codes_for
+      ↓
+    return _right_morphism.execute(intermediate)  # Protein → Disease
+
+    Efficient! Direct execution.
+
+
+Structured (proposed):
+──────────────────────
+    query.execute("BRCA1")
+      ↓
+    ComposedMorphism.execute_impl(data)
+      ↓
+    intermediate = self.left.execute(data)
+      ↓ (self.left is also ComposedMorphism)
+    intermediate2 = self.left.left.execute(data)    # gene_filter
+      ↓
+    intermediate = self.left.right.execute(intermediate2)  # codes_for
+      ↓
+    return self.right.execute(intermediate)  # associated_with
+
+    Slightly deeper call stack, but same result!
+
+
+═══════════════════════════════════════════════════════════════════════════════
+MIGRATION PATH
+═══════════════════════════════════════════════════════════════════════════════
+
+Phase 1: Add ComposedMorphism (new class, no breaking changes)
+   ┌───────────────┐
+   │ Add flag:     │
+   │ PRESERVE_     │
+   │ STRUCTURE=    │
+   │ False         │  ← Default: old behavior
+   └───────────────┘
+
+Phase 2: Update backends to handle both types
+   ┌───────────────────────────────────┐
+   │ if isinstance(m, ComposedMorph):  │
+   │     # New path                    │
+   │ elif m._is_composition:           │
+   │     # Old path                    │
+   └───────────────────────────────────┘
+
+Phase 3: Test with PRESERVE_STRUCTURE=True
+   ┌───────────────┐
+   │ Run tests     │
+   │ Check perf    │
+   │ Fix issues    │
+   └───────────────┘
+
+Phase 4: Enable by default
+   ┌───────────────┐
+   │ PRESERVE_     │
+   │ STRUCTURE=    │
+   │ True          │  ← New default
+   └───────────────┘
+
+Phase 5: Deprecate flattening
+   ┌──────────────────────────┐
+   │ if not PRESERVE_STRUCT:  │
+   │   warnings.warn(...)     │
+   └──────────────────────────┘
+
+
+═══════════════════════════════════════════════════════════════════════════════
+SUMMARY
+═══════════════════════════════════════════════════════════════════════════════
+
+The Problem:
+    Composition flattening makes SQL compilation impossible because
+    filters and intermediate types are hidden in private attributes.
+
+The Solution:
+    Preserve composition structure with public .left/.right attributes
+    so backends can traverse the chain and generate proper SQL.
+
+The Trade-off:
+    Slightly more complex execution for significantly better compilation.
+
+The Plan:
+    Non-breaking migration with feature flag for gradual rollout.
